@@ -33,7 +33,7 @@ else{
 // denying the X-Frame-Options HTTP response header wich can be allowed to render a page in a <frame>, <iframe> or <object>
 //@header( 'X-Frame-Options: Deny' );
 
-error_reporting( E_ALL & ~E_NOTICE );
+error_reporting( E_ALL & ~E_NOTICE & ~E_DEPRECATED );
 
 session_start();
 
@@ -185,7 +185,7 @@ $DF->timezonegmt=(((int)choosed_timezone)*60*60);
 $DF->checkZiroPointDate=-(60*60*27);
 
 if(local||ulv == 4){
-	error_reporting(E_ALL & ~E_NOTICE);
+	error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 }
 else{
 	error_reporting(0);

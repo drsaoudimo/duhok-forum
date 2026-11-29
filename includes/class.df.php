@@ -68,6 +68,8 @@ class DF{
 		":" => array("pu", "q1", "px", "q3", "pr", "q5", "pc", "q7", "pu", "q9")
 	);
 	var $config = []; 		// The config variables: $df->config
+	var $AI = null; 		// OpenRouter AI helper (DFAI)
+	var $DFOutput = null;
     function __construct(){
         try{
             if( file_exists(_df_path.'includes/config.php') ){

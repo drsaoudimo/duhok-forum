@@ -20,6 +20,15 @@ class MySQL extends DBOld{
 	var $file = '';
 	var $display_error = true;
 	var $conn = null;
+	// Declared for PHP 8.2+ (dynamic properties are deprecated)
+	var $DF = null;
+	var $host = '';
+	var $port = 0;
+	var $name = '';
+	var $prefix = '';
+	var $user = '';
+	var $pass = '';
+	var $sslmode = '';
 	function __construct( $DF ){
 		try{
 			if( is_object($DF) ){
@@ -61,7 +70,7 @@ class MySQL extends DBOld{
 				$this->conn = new PDO( $dsn, $this->user, $this->pass );
 			}
 			catch( PDOException $e ){
-				die ( $this->error( $e->getMessage() ) );
+				die ( $this->error( $e->getMessage() . ' [driver=pgsql; loaded PDO drivers: ' . implode(', ', PDO::getAvailableDrivers()) . ']' ) );
 			}
 			// The legacy code escapes strings with addslashes() (MySQL style).
 			// standard_conforming_strings=off makes PostgreSQL honour the
@@ -81,7 +90,7 @@ class MySQL extends DBOld{
 			$this->conn = new PDO( $dsn, $this->user, $this->pass );
 		}
 		catch( PDOException $e ){
-			die ( $this->error( $e->getMessage() ) );
+			die ( $this->error( $e->getMessage() . ' [driver=mysql; loaded PDO drivers: ' . implode(', ', PDO::getAvailableDrivers()) . ']' ) );
 		}
 		$this->query("SET NAMES 'utf8'", __FILE__, __LINE__);
 		$this->conn->setAttribute( PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC );

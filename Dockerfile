@@ -22,6 +22,7 @@ RUN set -eux; \
     ; \
     docker-php-ext-configure gd --with-jpeg --with-freetype; \
     docker-php-ext-install -j"$(nproc)" \
+        pdo_mysql \
         pdo_pgsql \
         pgsql \
         gd \
@@ -29,6 +30,8 @@ RUN set -eux; \
         opcache \
     ; \
     a2enmod rewrite headers; \
+    # Fail the build early if a required PDO driver did not load
+    php -r 'foreach (["pdo_mysql","pdo_pgsql","mbstring","gd"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "missing extension: $e\n"); exit(1); } } echo "extensions OK\n";'; \
     rm -rf /var/lib/apt/lists/*
 
 # PHP production settings tuned for the forum

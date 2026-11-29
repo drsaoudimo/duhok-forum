@@ -16,6 +16,7 @@ class Template{
 	var $DF = null;
 	var $mysql;
 	var $DFImage;
+	var $DFOutput = null;
 	var $dir = 'rtl';
 	var $checkThisScript = '';
 	var $noAlign = 'right';
