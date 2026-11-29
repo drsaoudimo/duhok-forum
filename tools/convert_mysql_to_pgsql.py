@@ -65,6 +65,7 @@ def convert_type(rest: str) -> str:
     rest = re.sub(r"\bbinary\s*\(\s*\d+\s*\)", "BYTEA", rest, flags=re.I)
     # strip MySQL-only decorations
     rest = re.sub(r"\bUNSIGNED\b", "", rest, flags=re.I)
+    rest = re.sub(r"\bZEROFILL\b", "", rest, flags=re.I)
     rest = re.sub(r"\bCHARACTER\s+SET\s+\w+", "", rest, flags=re.I)
     rest = re.sub(r"\bCOLLATE\s+\w+", "", rest, flags=re.I)
     rest = re.sub(r"\s+", " ", rest).strip()

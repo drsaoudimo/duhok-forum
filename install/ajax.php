@@ -305,6 +305,11 @@ elseif( $_type == 'setting_up' ){
                     else{
                         if( mysql_execute($sql_tables) === false ){
                             $json['status'] = 'لم يتم إنشاء جداول قاعدة بيانات بسبب مشكلة في ملف '.$schema_file;
+                            if( !empty($sql_error) ){
+                                // Show the exact failing statement so the user can report it
+                                $json['status'] .= ' — ' . $sql_error;
+                                $json['sql_error'] = $sql_error;
+                            }
                         }
                         else{
                             $code = strtolower( substr( mt_rand(1000000, 9999999).time(), 0, 3 ) );
