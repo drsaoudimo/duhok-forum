@@ -435,7 +435,7 @@ CREATE TABLE _prfx_survey (
   posts INTEGER NOT NULL DEFAULT '0',
   added INTEGER NOT NULL,
   start INTEGER NOT NULL,
-  end INTEGER NOT NULL
+  "end" INTEGER NOT NULL
 );
 
 DROP TABLE IF EXISTS _prfx_surveyoptions;

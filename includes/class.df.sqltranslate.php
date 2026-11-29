@@ -42,6 +42,7 @@ class DFSQLTranslate{
 			return 'SELECT 1';
 		}
 		$sql = self::replaceBackticks($sql);
+		$sql = self::replaceReservedIdents($sql);
 		$sql = self::replaceIsNull($sql);
 		$sql = self::replaceIf($sql);
 		$sql = self::replaceIfNull($sql);
@@ -49,6 +50,20 @@ class DFSQLTranslate{
 		$sql = self::replaceBinaryOrder($sql);
 		$sql = self::replaceLimit($sql);
 		$sql = self::replaceReplaceInto($sql);
+		return $sql;
+	}
+
+	/**
+	 * Quote PostgreSQL reserved words used as column identifiers.
+	 * The survey table has an `end` column; bare `end` is reserved in PG
+	 * (SQLSTATE 42601). Must not touch CASE ... END terminators — those
+	 * are never `alias.end` or followed by `=`.
+	 */
+	private static function replaceReservedIdents($sql){
+		// qualified: s.end / table.end  ->  s."end"
+		$sql = preg_replace('/\b([A-Za-z_][A-Za-z0-9_]*\.)end\b/i', '$1"end"', $sql);
+		// assignment: end = ...  ->  "end" = ...  (UPDATE ... SET end = ...)
+		$sql = preg_replace('/\bend(\s*=)/i', '"end"$1', $sql);
 		return $sql;
 	}
 

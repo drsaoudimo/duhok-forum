@@ -13,6 +13,26 @@ import sys
 SRC = "install/sql_tables.sql"
 DST = "install/sql_tables_pgsql.sql"
 
+# PostgreSQL fully-reserved keywords — cannot be bare column names.
+# (MySQL allows them unquoted; PG rejects with SQLSTATE 42601.)
+PG_RESERVED = set("""
+all analyse analyze and any array as asc asymmetric authorization binary both case cast
+check collate collation column concurrently constraint create cross current_catalog current_date
+current_role current_schema current_time current_timestamp current_user default deferrable desc
+distinct do else end except false fetch for foreign freeze from full grant group having ilike in
+initially inner intersect into is isnull join lateral leading left like limit localtime localtimestamp
+natural not notnull null offset on only or order outer over overlaps placing primary references
+returning right select session_user similar some symmetric tablesample then to trailing true union
+unique user using variadic verbose when where window with
+""".split())
+
+
+def quote_ident(name: str) -> str:
+    """Quote an identifier if it is a PostgreSQL reserved keyword."""
+    if name.lower() in PG_RESERVED:
+        return '"%s"' % name
+    return name
+
 
 def convert_type(rest: str) -> str:
     """Convert the type part of a column definition (keeps NOT NULL/DEFAULT)."""
@@ -80,8 +100,11 @@ def main():
                 continue
             km = re.match(r"ADD\s+PRIMARY\s+KEY\s*\(([^)]*)\)", clause, flags=re.I)
             if km:
+                pk_cols = ", ".join(
+                    quote_ident(c.strip().replace("`", ""))
+                    for c in km.group(1).split(",") if c.strip())
                 stmts.append("ALTER TABLE %s ADD PRIMARY KEY (%s);"
-                             % (table, km.group(1).replace("`", '"')))
+                             % (table, pk_cols))
                 continue
             km = re.match(
                 r"ADD\s+(?:UNIQUE\s+)?KEY\s+`?(\w+)`?\s*\((.*)\)\s*(?:USING\s+\w+)?\s*$",
@@ -89,9 +112,11 @@ def main():
             if km:
                 # MySQL prefix indexes (col(10)) and USING BTREE are not PG syntax.
                 cols = re.sub(r"(\w+)\s*\(\s*\d+\s*\)", r"\1", km.group(2))
+                col_list = ", ".join(
+                    quote_ident(c.strip().replace("`", ""))
+                    for c in cols.split(",") if c.strip())
                 stmts.append('CREATE INDEX "idx_%s_%s" ON %s (%s);'
-                             % (table, km.group(1), table,
-                                cols.replace("`", "")))
+                             % (table, km.group(1), table, col_list))
                 continue
             if re.match(r"MODIFY\s+id\b", clause, flags=re.I):
                 continue  # AUTO_INCREMENT -> SERIAL, handled in CREATE TABLE
@@ -107,8 +132,10 @@ def main():
     def _single_alter_key(m):
         table, name, cols = m.group(1), m.group(2), m.group(3)
         cols = re.sub(r"(\w+)\s*\(\s*\d+\s*\)", r"\1", cols)
-        cols = cols.replace("`", "")
-        return 'CREATE INDEX "idx_%s_%s" ON %s (%s);' % (table, name, table, cols)
+        col_list = ", ".join(
+            quote_ident(c.strip().replace("`", ""))
+            for c in cols.split(",") if c.strip())
+        return 'CREATE INDEX "idx_%s_%s" ON %s (%s);' % (table, name, table, col_list)
 
     sql = re.sub(
         r"ALTER\s+TABLE\s+(_prfx_\w+)\s+ADD\s+(?:UNIQUE\s+)?KEY\s+`?(\w+)`?\s*\(([^;]*?)\)\s*(?:USING\s+\w+)?\s*;",
@@ -145,7 +172,7 @@ def main():
                 rest = convert_type(rest)
                 if col == "id" and current_table in auto_tables:
                     rest = re.sub(r"^INTEGER\b", "SERIAL", rest)
-                out_lines.append(f"{indent}{col} {rest}")
+                out_lines.append(f"{indent}{quote_ident(col)} {rest}")
                 continue
             out_lines.append(line)
             continue
