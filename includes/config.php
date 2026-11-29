@@ -85,6 +85,24 @@ if( $df_config['database']['driver'] === 'pgsql' && empty($df_config['database']
 }
 unset($__db_url, $__parts, $__q, $__env, $__key, $__val, $__db_port);
 
+// Optional local override written by the installer (includes/config.local.php).
+// When present it wins over defaults and environment variables.
+if( is_file(__DIR__ . '/config.local.php') ){
+    $df_config_local = [];
+    require __DIR__ . '/config.local.php';
+    if( is_array($df_config_local) ){
+        foreach($df_config_local as $__k => $__v){
+            if( $__k === 'database' && is_array($__v) ){
+                $df_config['database'] = array_merge($df_config['database'], $__v);
+            }
+            else{
+                $df_config[$__k] = $__v;
+            }
+        }
+    }
+    unset($df_config_local, $__k, $__v);
+}
+
 // Global Configuration
 $df_config['global'] = [
     'local' => (getenv('APP_ENV') !== 'production'), // TRUE = localhost, FALSE = online

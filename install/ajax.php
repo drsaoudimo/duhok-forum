@@ -6,6 +6,72 @@ $_type = isset($_GET['type']) ? $_GET['type'] : '';
 
 $json = [ 'status' => '' ];
 
+/**
+ * Merge installer form POST fields into the database config and, on success,
+ * persist them to includes/config.local.php (loaded by includes/config.php).
+ */
+function df_install_db_from_post( $db ){
+    $map = [
+        'driver' => 'driver',
+        'host' => 'host',
+        'port' => 'port',
+        'name' => 'name',
+        'user' => 'user',
+        'pass' => 'pass',
+        'prefix' => 'prefix',
+        'sslmode' => 'sslmode',
+    ];
+    $posted = false;
+    foreach($map as $field => $key){
+        if( isset($_POST[$field]) && trim(strval($_POST[$field])) !== '' ){
+            $db[$key] = trim(strval($_POST[$field]));
+            $posted = true;
+        }
+        elseif( $field === 'pass' && isset($_POST['pass']) ){
+            // allow empty password
+            $db['pass'] = strval($_POST['pass']);
+            $posted = true;
+        }
+    }
+    if( isset($db['port']) ){ $db['port'] = intval($db['port']); }
+    if( isset($db['driver']) ){
+        $d = strtolower($db['driver']);
+        $db['driver'] = in_array($d, ['pgsql','postgresql','postgres'], true) ? 'pgsql' : 'mysql';
+        if( $db['driver'] === 'pgsql' && empty($db['sslmode']) ){ $db['sslmode'] = 'require'; }
+    }
+    return [$db, $posted];
+}
+
+function df_install_save_local_config( $db ){
+    $export = var_export([
+        'database' => [
+            'driver' => strval($db['driver']),
+            'host' => strval($db['host']),
+            'name' => strval($db['name']),
+            'user' => strval($db['user']),
+            'pass' => strval($db['pass']),
+            'prefix' => strval($db['prefix']),
+            'port' => intval($db['port']),
+            'sslmode' => strval(isset($db['sslmode']) ? $db['sslmode'] : ''),
+        ],
+    ], true);
+    $php = "<?php\n// Written by Duhok Forum installer. Safe to delete.\n\n\$df_config_local = " . $export . ";\n";
+    $ok = @file_put_contents(__DIR__ . '/../includes/config.local.php', $php);
+    return $ok !== false;
+}
+
+function df_install_pdo( $db ){
+    $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
+    if( $isPg ){
+        $dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}";
+        if( !empty($db['sslmode']) ){ $dsn .= ";sslmode={$db['sslmode']}"; }
+    }
+    else{
+        $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
+    }
+    return new PDO( $dsn, $db['user'], $db['pass'] );
+}
+
 if( $_type == 'dbcheck_connection' ){
     require_once '../includes/config.php';
 
@@ -13,30 +79,33 @@ if( $_type == 'dbcheck_connection' ){
         is_array($df_config) &&
         isset($df_config['database'])
     ){
-        $db = $df_config['database'];
+        list($db, $posted) = df_install_db_from_post($df_config['database']);
         if( isset($db['host']) && isset($db['name']) && isset($db['user']) && isset($db['pass']) && isset($db['port']) ){
-            $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
-            if( $isPg ){
-                $dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}";
-                if( !empty($db['sslmode']) ){ $dsn .= ";sslmode={$db['sslmode']}"; }
-            }
-            else{
-                $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
-            }
             try{
-                $conn = new PDO( $dsn, $db['user'], $db['pass'] );
+                $conn = df_install_pdo( $db );
                 if( $conn ){
+                    if( $posted ){
+                        df_install_save_local_config( $db );
+                    }
                     $json['status'] = 'success';
                 }
             }
             catch( PDOException $e ){
                 $json['status'] = 'فشل الاتصال: ' . $e->getMessage();
             }
+            catch( Throwable $e ){
+                $json['status'] = 'خطأ: ' . $e->getMessage();
+            }
         }
-        
+        else{
+            $json['status'] = 'بيانات ناقصة: يجب ملء الخادم واسم القاعدة والمستخدم.';
+        }
+    }
+    else{
+        $json['status'] = 'ملف config.php غير صالح.';
     }
 
-    echo json_encode($json);
+    echo json_encode($json, JSON_UNESCAPED_UNICODE);
 }
 elseif( $_type == 'setting_up' ){
     require_once '../includes/config.php';
@@ -45,26 +114,26 @@ elseif( $_type == 'setting_up' ){
         is_array($df_config) &&
         isset($df_config['database'])
     ){
-        $db = $df_config['database'];
+        list($db, $posted) = df_install_db_from_post($df_config['database']);
+        $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
         if( isset($db['host']) && isset($db['name']) && isset($db['user']) && isset($db['pass']) && isset($db['port']) ){
-            $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
-            if( $isPg ){
-                $dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}";
-                if( !empty($db['sslmode']) ){ $dsn .= ";sslmode={$db['sslmode']}"; }
-            }
-            else{
-                $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
+            if( $posted ){
+                df_install_save_local_config( $db );
             }
             try{
-                $conn = new PDO( $dsn, $db['user'], $db['pass'] );
+                $conn = df_install_pdo( $db );
             }
             catch( PDOException $e ){
                 $conn = false;
                 $json['status'] = 'فشل في اتصال بقاعدة البيانات: ' . $e->getMessage();
             }
+            catch( Throwable $e ){
+                $conn = false;
+                $json['status'] = 'خطأ: ' . $e->getMessage();
+            }
             if( !$conn ){
                 if( empty($json['status']) ){
-                    $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php';
+                    $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من البيانات المدخلة';
                 }
             }
             else{

@@ -1,1 +1,3 @@
 .idea/*
+# Installer-written DB credentials (never commit)
+includes/config.local.php

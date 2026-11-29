@@ -142,6 +142,27 @@ if( $_step == '' ){
 }
 elseif( $_step == 'database' ){
 
+    // Prefill the form from current config (env DATABASE_URL / config.local.php / defaults)
+    $dbf = [
+        'driver' => 'mysql', 'host' => 'localhost', 'port' => '3306',
+        'name' => '', 'user' => '', 'pass' => '', 'prefix' => 'df_', 'sslmode' => '',
+    ];
+    if( is_file(__DIR__ . '/../includes/config.php') ){
+        defined('_df_script') or define('_df_script', 'install');
+        // config.php needs _df_path-less include; it only needs _df_script
+        $df_config = null;
+        @include __DIR__ . '/../includes/config.php';
+        if( is_array($df_config) && isset($df_config['database']) ){
+            foreach($dbf as $k => $v){
+                if( isset($df_config['database'][$k]) ){
+                    $dbf[$k] = strval($df_config['database'][$k]);
+                }
+            }
+        }
+    }
+    $isPgDefault = ($dbf['driver'] === 'pgsql');
+    foreach($dbf as $k => $v){ $dbf[$k] = htmlspecialchars($v, ENT_QUOTES); }
+
     ?>
     <script type="text/javascript">
     dm.dbcheck = false;
@@ -158,16 +179,17 @@ elseif( $_step == 'database' ){
             $.ajax({
                 type: 'post',
                 url: 'ajax.php?type=dbcheck_connection&x='+dm.rand(),
-                data: {},
+                data: $('#in_dbform').serialize(),
                 dataType: 'json',
                 cache: false,
                 success: function( json ){
                     if( $.type(json) === 'object' && json.status == 'success' ){
-                        place.removeClass('dm-cred').addClass('dm-cgreen').html('تم اتصال بقاعدة بيانات بنجاح');
+                        place.removeClass('dm-cred').addClass('dm-cgreen').html('تم اتصال بقاعدة بيانات بنجاح وحُفظت البيانات');
                         dm.dbcheck = true;
                     }
                     else{
-                        place.addClass('dm-cred').html('فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php');
+                        var msg = (json && json.status) ? json.status : 'فشل في اتصال بقاعدة البيانات';
+                        place.addClass('dm-cred').html(msg);
                         dm.dbcheck = false;
                     }
                 },
@@ -196,14 +218,61 @@ elseif( $_step == 'database' ){
         </tr>
         <tr>
             <td class="asBody dm-p10 dm-s15" style="line-height:20px;color:#ccc;">
-                يجب عليك إدخال معلومات الاتصال بقاعدة البيانات في ملف config.php الموجود في مجلد includes أولاً، ثم تحقق من اتصال.<br><br>
-                المعلومات المطلوبة هي:-<br><br>
-                <ul style="padding-right:20px">
-                    <li>الخادم: عادتا يكون localhost.</li>
-                    <li>اسم قاعدة البيانات.</li>
-                    <li>اسم مستخدم قاعدة بيانات.</li>
-                    <li>الكلمة السرية لقاعدة بيانات.</li>
-                </ul>
+                أدخل معلومات الاتصال بقاعدة البيانات ثم اضغط «تحقق من الاتصال».
+                على Render تُملأ الحقول تلقائياً من <b>DATABASE_URL</b>؛ عدّلها يدوياً إن لزم.
+                تُحفظ البيانات في <b>includes/config.local.php</b>.
+            </td>
+        </tr>
+        <tr>
+            <td class="asBody dm-p10 dm-s15" style="line-height:22px;color:#ccc;">
+                <form id="in_dbform" onsubmit="return false;">
+                <table cellpadding="4" cellspacing="0" align="center">
+                    <tr>
+                        <td>نوع القاعدة:</td>
+                        <td>
+                            <select name="driver">
+                                <option value="pgsql"<?=$isPgDefault?' selected':''?>>PostgreSQL (pgsql)</option>
+                                <option value="mysql"<?=$isPgDefault?'':' selected'?>>MySQL (mysql)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>الخادم (host):</td>
+                        <td><input type="text" name="host" value="<?=$dbf['host']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>المنفذ (port):</td>
+                        <td><input type="text" name="port" value="<?=$dbf['port']?>" size="6"></td>
+                    </tr>
+                    <tr>
+                        <td>اسم قاعدة البيانات:</td>
+                        <td><input type="text" name="name" value="<?=$dbf['name']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>المستخدم:</td>
+                        <td><input type="text" name="user" value="<?=$dbf['user']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>الكلمة السرية:</td>
+                        <td><input type="password" name="pass" value="<?=$dbf['pass']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>بادئة الجداول:</td>
+                        <td><input type="text" name="prefix" value="<?=$dbf['prefix']?>" size="10"></td>
+                    </tr>
+                    <tr>
+                        <td>PostgreSQL sslmode:</td>
+                        <td>
+                            <select name="sslmode">
+                                <option value="require"<?=$dbf['sslmode']==='require'?' selected':''?>>require</option>
+                                <option value="prefer"<?=$dbf['sslmode']==='prefer'?' selected':''?>>prefer</option>
+                                <option value="disable"<?=$dbf['sslmode']==='disable'?' selected':''?>>disable</option>
+                                <option value=""<?=$dbf['sslmode']===''?' selected':''?>>(default)</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+                </form>
             </td>
         </tr>
         <tr>
