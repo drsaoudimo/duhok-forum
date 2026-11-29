@@ -187,7 +187,16 @@ elseif( $_type == 'setting_up' ){
                                 // PostgreSQL has no SET NAMES / LAST_INSERT_ID()
                                 if( preg_match('/^SET\s+NAMES\b/i', $one) ){ continue; }
                                 $one = str_replace('LAST_INSERT_ID()', 'lastval()', $one);
-                                $conn->exec($one);
+                                try{
+                                    $conn->exec($one);
+                                }
+                                catch( PDOException $ex ){
+                                    $snippet = preg_replace('/\s+/', ' ', substr($one, 0, 180));
+                                    throw new PDOException(
+                                        $ex->getMessage() . ' | statement: ' . $snippet,
+                                        $ex->getCode()
+                                    );
+                                }
                             }
                             return true;
                         }
@@ -250,6 +259,13 @@ elseif( $_type == 'setting_up' ){
                     $schema_file = $isPg ? "sql_tables_pgsql.sql" : "sql_tables.sql";
                     $sql_tables = file_get_contents($schema_file);
                     $sql_tables = str_replace("_prfx_", $db['prefix'], $sql_tables);
+                    if( $isPg ){
+                        // Safety net: drop any leftover MySQL-only fragments
+                        $sql_tables = preg_replace(
+                            '/ALTER\s+TABLE\s+\S+\s+ADD\s+(?:UNIQUE\s+)?KEY\b[^;]*;/i',
+                            '', $sql_tables);
+                        $sql_tables = str_ireplace(' USING BTREE', '', $sql_tables);
+                    }
                     if( strlen($sql_tables) == 0 ){
                         $json['status'] = 'توجد مشكلة في ملف انشاء جداول قاعدة بيانات وهو '.$schema_file;
                     }

@@ -83,9 +83,11 @@ def main():
                 stmts.append("ALTER TABLE %s ADD PRIMARY KEY (%s);"
                              % (table, km.group(1).replace("`", '"')))
                 continue
-            km = re.match(r"ADD\s+KEY\s+`?(\w+)`?\s*\((.*)\)\s*$", clause, flags=re.I)
+            km = re.match(
+                r"ADD\s+(?:UNIQUE\s+)?KEY\s+`?(\w+)`?\s*\((.*)\)\s*(?:USING\s+\w+)?\s*$",
+                clause, flags=re.I)
             if km:
-                # MySQL prefix indexes (col(10)) are not supported by PG.
+                # MySQL prefix indexes (col(10)) and USING BTREE are not PG syntax.
                 cols = re.sub(r"(\w+)\s*\(\s*\d+\s*\)", r"\1", km.group(2))
                 stmts.append('CREATE INDEX "idx_%s_%s" ON %s (%s);'
                              % (table, km.group(1), table,
@@ -100,6 +102,17 @@ def main():
         r"ALTER\s+TABLE\s+(_prfx_\w+)\s*(.*?);",
         _alter_repl, sql, flags=re.I | re.S)
 
+
+    # Single-line ALTER TABLE t ADD KEY ... USING BTREE; -> CREATE INDEX
+    def _single_alter_key(m):
+        table, name, cols = m.group(1), m.group(2), m.group(3)
+        cols = re.sub(r"(\w+)\s*\(\s*\d+\s*\)", r"\1", cols)
+        cols = cols.replace("`", "")
+        return 'CREATE INDEX "idx_%s_%s" ON %s (%s);' % (table, name, table, cols)
+
+    sql = re.sub(
+        r"ALTER\s+TABLE\s+(_prfx_\w+)\s+ADD\s+(?:UNIQUE\s+)?KEY\s+`?(\w+)`?\s*\(([^;]*?)\)\s*(?:USING\s+\w+)?\s*;",
+        _single_alter_key, sql, flags=re.I)
 
     out_lines = []
     current_table = None

@@ -1004,8 +1004,8 @@ CREATE INDEX "idx__prfx_trylogin_userid" ON _prfx_trylogin (userid);
 ALTER TABLE _prfx_user ADD PRIMARY KEY (id);
 CREATE INDEX "idx__prfx_user_status" ON _prfx_user (status);
 CREATE INDEX "idx__prfx_user_active" ON _prfx_user (active);
-ALTER TABLE _prfx_user ADD KEY entername (entername(10)) USING BTREE;
-ALTER TABLE _prfx_user ADD KEY "name" ("name"(10)) USING BTREE;
+CREATE INDEX "idx__prfx_user_entername" ON _prfx_user (entername);
+CREATE INDEX "idx__prfx_user_name" ON _prfx_user (name(10));
 CREATE INDEX "idx__prfx_user_level" ON _prfx_user (level);
 CREATE INDEX "idx__prfx_user_submonitor" ON _prfx_user (submonitor);
 
