@@ -102,6 +102,12 @@ else{
 	";
 }
 
+// PostgreSQL: dynamic IF(...) select columns must also appear in GROUP BY.
+$indexSqlExtraGroup = "";
+if(trim($checkSqlField) !== ""){
+	// reuse the same expressions (strip aliases is unnecessary: PG accepts output names)
+	$indexSqlExtraGroup = str_replace(" AS allowcat", "", str_replace(" AS allowforum", "", $checkSqlField));
+}
 $sql = $mysql->query("SELECT c.id AS cid, c.subject AS csubject, c.status AS cstatus, c.monitor, c.submonitor, c.hidemonhome, f.id AS fid, f.hidden,f.status,f.logo,f.subject,
 	f.description,f.topics,f.posts,f.lpauthor,f.lpdate,f.hidemodhome,uu.name AS monitorname,u.name AS lpname,u.status AS lpstatus,u.level AS lplevel,u.submonitor AS lpsubmonitor
 	$checkSqlField
@@ -109,7 +115,7 @@ FROM ".prefix."category AS c
 LEFT JOIN ".prefix."forum AS f ON(f.catid = c.id)
 LEFT JOIN ".prefix."user AS u ON(u.id = f.lpauthor)
 LEFT JOIN ".prefix."user AS uu ON(uu.id = c.monitor) {$checkSqlTable} 
-WHERE c.archive = 0 GROUP BY f.id, c.id ORDER BY c.sort, f.sort ASC", __FILE__, __LINE__);
+WHERE c.archive = 0 GROUP BY f.id, c.id, c.subject, c.status, c.hidden, c.hidemonhome, c.monitor, c.submonitor, f.subject, f.logo, f.status, f.hidden, f.description, f.topics, f.posts, f.level, f.sex, f.archive, f.hidemodhome, f.hidemodforum, f.lpauthor, f.lpdate, u.name, u.status, u.level, u.submonitor, uu.name{$indexSqlExtraGroup} ORDER BY c.sort, f.sort ASC", __FILE__, __LINE__);
 $catList = array();
 $forumList = array();
 $toggle = '';
@@ -351,4 +357,22 @@ foreach($catList as $cid => $c){
 }
 echo"<div onf=\"".implode("|", $onlineForums)."\"></div>";
 $Template->footer();
+
+// AI: generate a free OpenRouter topic after the page HTML is out
+// (respects cooldown; never breaks the homepage on errors).
+if(isset($DF->AI) && is_object($DF->AI) && $DF->AI->enabled){
+	if(!headers_sent()){
+		@ob_end_flush();
+	}
+	@flush();
+	ignore_user_abort(true);
+	@set_time_limit(70);
+	try{
+		$DF->AI->ensureUser();
+		$DF->AI->postTopic();
+	}
+	catch(Exception $e){
+		// never break the page on AI failures
+	}
+}
 ?>

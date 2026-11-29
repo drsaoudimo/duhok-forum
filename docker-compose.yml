@@ -1,0 +1,48 @@
+# Duhok Forum 3.0 - local development stack (PHP Apache + PostgreSQL)
+# Copyright 2026 Mohammed Saud - All Rights Reserved.
+#
+#   docker compose up -d
+#   then open http://localhost:8080/install once
+services:
+  web:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      APP_ENV: production
+      APP_TIMEZONE: Africa/Algiers
+      DB_DRIVER: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: duhokforum
+      DB_USER: duhokforum
+      DB_PASS: duhokforum
+      DB_PREFIX: df_
+      DB_SSLMODE: prefer
+      AI_ENABLED: "1"
+      AI_FORUM_ID: "1"
+      # OPENROUTER_API_KEY: "sk-or-..."   # optional, free keyless models work without it
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./photo:/var/www/html/photo
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: duhokforum
+      POSTGRES_USER: duhokforum
+      POSTGRES_PASSWORD: duhokforum
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U duhokforum -d duhokforum"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

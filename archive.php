@@ -79,10 +79,14 @@ elseif(ulv == 0){
 		,IF(f.hidden = 0 AND ".ulv." >= f.level,1,0) AS allowforum
 	";
 }
+$archiveSqlExtraGroup = "";
+if(trim($checkSqlField) !== ""){
+	$archiveSqlExtraGroup = str_replace(" AS allowcat", "", str_replace(" AS allowforum", "", $checkSqlField));
+}
 $sql=$mysql->query("SELECT c.id AS catid,c.status AS cstatus,c.subject AS csubject,f.id,f.subject,f.logo,f.status,f.hidden,f.description,f.topics,f.posts $checkSqlField
 FROM ".prefix."category AS c
 LEFT JOIN ".prefix."forum AS f ON(f.catid = c.id) $checkSqlTable
-WHERE c.archive = 1 GROUP BY f.id,c.id ORDER BY f.sort ASC", __FILE__, __LINE__);
+WHERE c.archive = 1 GROUP BY f.id, c.id, c.status, c.subject, f.subject, f.logo, f.status, f.hidden, f.description, f.topics, f.posts, f.sort{$archiveSqlExtraGroup} ORDER BY f.sort ASC", __FILE__, __LINE__);
 $count=0;
 $catid=0;
 while($rs=$mysql->fetchAssoc($sql)){

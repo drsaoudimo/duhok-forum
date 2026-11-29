@@ -140,10 +140,10 @@ elseif(type == "show"){
 	$title_first = "إحصائيات المنتدى رقم : $frm";	
 	if($types == "posts"){
 	$type_show = "الردود";
-	$sql =$mysql->query("SELECT COUNT(post.id) AS counts, member.name,member.id FROM ".prefix."user AS member LEFT JOIN ".prefix."post  AS post ON (post.author = member.id)  WHERE post.forumid = '".$frm."'  and  post.date > $thetime  GROUP BY post.author ORDER BY counts DESC LIMIT $max", __FILE__, __LINE__);	
+	$sql =$mysql->query("SELECT COUNT(post.id) AS counts, member.name,member.id FROM ".prefix."user AS member LEFT JOIN ".prefix."post  AS post ON (post.author = member.id)  WHERE post.forumid = '".$frm."'  and  post.date > $thetime  GROUP BY post.author, member.id, member.name ORDER BY counts DESC LIMIT $max", __FILE__, __LINE__);	
 	}elseif($types == "topics"){
 	$type_show = "المواضيع";
-	$sql =$mysql->query("SELECT COUNT(post.id) AS counts, member.name,member.id FROM ".prefix."user AS member LEFT JOIN ".prefix."topicusers   AS post ON (post.userid  = member.id)  WHERE post.forumid = '".$frm."'  and  post.adddate > $thetime  GROUP BY post.userid ORDER BY counts DESC LIMIT $max", __FILE__, __LINE__);	
+	$sql =$mysql->query("SELECT COUNT(post.id) AS counts, member.name,member.id FROM ".prefix."user AS member LEFT JOIN ".prefix."topicusers   AS post ON (post.userid  = member.id)  WHERE post.forumid = '".$frm."'  and  post.adddate > $thetime  GROUP BY post.userid, member.id, member.name ORDER BY counts DESC LIMIT $max", __FILE__, __LINE__);	
 	}
 	}
 	
@@ -151,7 +151,7 @@ elseif(type == "show"){
 		if($step == "all"){
 	$title_first = "إحصائيات المنتدى";	
 	$type_show = "الردود";
-	$sql =$mysql->query("SELECT COUNT(post.id) AS counts, member.name,member.id FROM ".prefix."user AS member LEFT JOIN ".prefix."post  AS post ON (post.author = member.id)  WHERE  post.date > $thetime  GROUP BY post.author ORDER BY counts DESC LIMIT $max", __FILE__, __LINE__);	
+	$sql =$mysql->query("SELECT COUNT(post.id) AS counts, member.name,member.id FROM ".prefix."user AS member LEFT JOIN ".prefix."post  AS post ON (post.author = member.id)  WHERE  post.date > $thetime  GROUP BY post.author, member.id, member.name ORDER BY counts DESC LIMIT $max", __FILE__, __LINE__);	
 
 		}
 	

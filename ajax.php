@@ -490,7 +490,7 @@ elseif($type == 'get_header_contents' and ulv > 0){
 		LEFT JOIN ".prefix."user AS u ON(u.id = pm.pmfrom)
 		LEFT JOIN ".prefix."userflag AS uf ON(uf.id = pm.pmfrom)
 		WHERE pm.author = ".uid." AND pm.pmto = ".uid." AND pm.status = 1 AND pm.pmout = 0 AND pm.pmread = 0 AND pm.pmlist = 0
-		GROUP BY pm.id ORDER BY pm.date DESC LIMIT 6", __FILE__, __LINE__);
+		GROUP BY pm.id, pm.pmfrom, pm.subject, pm.date, u.id, u.name, u.status, u.level, u.submonitor, uf.picture ORDER BY pm.date DESC LIMIT 6", __FILE__, __LINE__);
 		$messages = array();
 		while($rs = $mysql->fetchRow($sql)){
 			$id = $rs[0];

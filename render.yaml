@@ -1,0 +1,42 @@
+# Duhok Forum 3.0 - Render deployment
+# Copyright 2026 Mohammed Saud - All Rights Reserved.
+#
+# Deploys the forum as a Docker web service with a Render PostgreSQL
+# database. After the first deploy, open https://<your-app>.onrender.com/install
+# once to create the tables (the installer detects PostgreSQL automatically
+# from DATABASE_URL), then remove /install or leave it locked.
+services:
+  - type: web
+    name: duhok-forum
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_TIMEZONE
+        value: Africa/Algiers
+      - key: DB_DRIVER
+        value: pgsql
+      # AI - OpenRouter free models (live model list fetched at runtime)
+      - key: AI_ENABLED
+        value: "1"
+      - key: AI_FORUM_ID
+        value: "1"
+      - key: AI_TOPIC_COOLDOWN_HOURS
+        value: "3"
+      - key: AI_REPLY_COOLDOWN_HOURS
+        value: "12"
+      # Optional: set OPENROUTER_API_KEY in the Render dashboard (Secret File
+      # or plain env var). Without it the forum falls back to free
+      # keyless models only.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      # Optional: pin a model; when empty the live free-model list is used
+      - key: OPENROUTER_MODEL
+        sync: false
+  - type: pgsql
+    name: duhok-forum-db
+    plan: free
+    databaseName: duhokforum
+    user: duhokforum

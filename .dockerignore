@@ -1,0 +1,12 @@
+.git
+.github
+.idea
+.vscode
+*.md
+tools/
+docker-compose.yml
+render.yaml
+Unselected files/
+node_modules/
+*.log
+.DS_Store

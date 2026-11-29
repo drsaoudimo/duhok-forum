@@ -49,11 +49,16 @@ require_once _df_path."includes/class.df.image.php";
 $DFImage = new DFImage($DF);
 $DF->DFImage = $DFImage;
 
+require_once _df_path."includes/class.df.sqltranslate.php";
+require_once _df_path."includes/class.df.ai.php";
 require_once _df_path."includes/class.mysql.old.php";
 require_once _df_path."includes/class.mysql.pdo.php";
 $mysql = new MySQL($DF);
 $DF->mysql = $mysql;
 $mysql->connect();
+
+/************* AI (OpenRouter free models) ***************/
+$DF->AI = new DFAI($DF);
 
 /************* Include and create template class ****************/
 require_once _df_path."includes/class.template.php";

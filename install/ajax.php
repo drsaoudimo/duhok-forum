@@ -15,10 +15,22 @@ if( $_type == 'dbcheck_connection' ){
     ){
         $db = $df_config['database'];
         if( isset($db['host']) && isset($db['name']) && isset($db['user']) && isset($db['pass']) && isset($db['port']) ){
-            $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
-            $conn = new PDO( $dsn, $db['user'], $db['pass'] );
-            if( $conn ){
-                $json['status'] = 'success';
+            $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
+            if( $isPg ){
+                $dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}";
+                if( !empty($db['sslmode']) ){ $dsn .= ";sslmode={$db['sslmode']}"; }
+            }
+            else{
+                $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
+            }
+            try{
+                $conn = new PDO( $dsn, $db['user'], $db['pass'] );
+                if( $conn ){
+                    $json['status'] = 'success';
+                }
+            }
+            catch( PDOException $e ){
+                $json['status'] = 'فشل الاتصال: ' . $e->getMessage();
             }
         }
         
@@ -35,16 +47,85 @@ elseif( $_type == 'setting_up' ){
     ){
         $db = $df_config['database'];
         if( isset($db['host']) && isset($db['name']) && isset($db['user']) && isset($db['pass']) && isset($db['port']) ){
-            $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
-            $conn = new PDO( $dsn, $db['user'], $db['pass'] );
+            $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
+            if( $isPg ){
+                $dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}";
+                if( !empty($db['sslmode']) ){ $dsn .= ";sslmode={$db['sslmode']}"; }
+            }
+            else{
+                $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
+            }
+            try{
+                $conn = new PDO( $dsn, $db['user'], $db['pass'] );
+            }
+            catch( PDOException $e ){
+                $conn = false;
+                $json['status'] = 'فشل في اتصال بقاعدة البيانات: ' . $e->getMessage();
+            }
             if( !$conn ){
-                $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php';
+                if( empty($json['status']) ){
+                    $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php';
+                }
             }
             else{
                 $sql_error = "";
+                // Split multi-statement scripts (needed for PostgreSQL; MySQL
+                // PDO may accept them in one go but splitting is harmless).
+                function df_split_sql( $script ){
+                    $stmts = [];
+                    $cur = '';
+                    $inSingle = false; $inDouble = false; $inBacktick = false;
+                    $len = strlen($script);
+                    for($i = 0; $i < $len; $i++){
+                        $ch = $script[$i];
+                        if($inSingle){
+                            $cur .= $ch;
+                            if($ch === "\\") { $i++; if($i<$len) $cur .= $script[$i]; }
+                            elseif($ch === "'"){ if($i+1<$len && $script[$i+1]==="'"){ $cur .= "'"; $i++; } else { $inSingle=false; } }
+                            continue;
+                        }
+                        if($inDouble){
+                            $cur .= $ch;
+                            if($ch === '"'){ $inDouble = false; }
+                            continue;
+                        }
+                        if($inBacktick){
+                            $cur .= $ch;
+                            if($ch === '`'){ $inBacktick = false; }
+                            continue;
+                        }
+                        if($ch === "'"){ $inSingle = true; $cur .= $ch; continue; }
+                        if($ch === '"'){ $inDouble = true; $cur .= $ch; continue; }
+                        if($ch === '`'){ $inBacktick = true; $cur .= $ch; continue; }
+                        if($ch === ';'){
+                            $t = trim($cur);
+                            if($t !== ''){ $stmts[] = $t; }
+                            $cur = '';
+                            continue;
+                        }
+                        $cur .= $ch;
+                    }
+                    $t = trim($cur);
+                    if($t !== ''){ $stmts[] = $t; }
+                    return $stmts;
+                }
                 function mysql_execute( $text, $params = [] ){
-                    global $conn, $sql_error;
+                    global $conn, $sql_error, $isPg;
                     try{
+                        if( $isPg && empty($params) && strpos($text, ';') !== false ){
+                            foreach( df_split_sql($text) as $one ){
+                                if( $one === '' ){ continue; }
+                                // PostgreSQL has no SET NAMES / LAST_INSERT_ID()
+                                if( preg_match('/^SET\s+NAMES\b/i', $one) ){ continue; }
+                                $one = str_replace('LAST_INSERT_ID()', 'lastval()', $one);
+                                $conn->exec($one);
+                            }
+                            return true;
+                        }
+                        $text = $isPg ? str_replace('LAST_INSERT_ID()', 'lastval()', $text) : $text;
+                        if( $isPg && preg_match('/^SET\s+NAMES\b/i', trim($text)) ){
+                            return true;
+                        }
                         $sql = $conn->prepare($text);
                         $sql->execute($params);
                         return $sql;
@@ -55,7 +136,12 @@ elseif( $_type == 'setting_up' ){
                     }
                 }
 
-                mysql_execute("SET NAMES 'utf8'");
+                if( !$isPg ){
+                    mysql_execute("SET NAMES 'utf8'");
+                }
+                else{
+                    try{ $conn->exec("SET standard_conforming_strings = off"); }catch( PDOException $e ){}
+                }
                 $conn->setAttribute( PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC );
                 $conn->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION );
 
@@ -88,14 +174,15 @@ elseif( $_type == 'setting_up' ){
                     $json['status'] = 'كلمتا السرية غير مطابقين';
                 }
                 else{
-                    $sql_tables = file_get_contents("sql_tables.sql");
+                    $schema_file = $isPg ? "sql_tables_pgsql.sql" : "sql_tables.sql";
+                    $sql_tables = file_get_contents($schema_file);
                     $sql_tables = str_replace("_prfx_", $db['prefix'], $sql_tables);
                     if( strlen($sql_tables) == 0 ){
-                        $json['status'] = 'توجد مشكلة في ملف انشاء جداول قاعدة بيانات وهو sql_tables.sql';
+                        $json['status'] = 'توجد مشكلة في ملف انشاء جداول قاعدة بيانات وهو '.$schema_file;
                     }
                     else{
                         if( mysql_execute($sql_tables) === false ){
-                            $json['status'] = 'لم يتم إنشاء جداول قاعدة بيانات بسبب مشكلة في ملف sql_tables.sql';
+                            $json['status'] = 'لم يتم إنشاء جداول قاعدة بيانات بسبب مشكلة في ملف '.$schema_file;
                         }
                         else{
                             $code = strtolower( substr( mt_rand(1000000, 9999999).time(), 0, 3 ) );

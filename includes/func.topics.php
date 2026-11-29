@@ -157,7 +157,7 @@ if(vote>0){
 	LEFT JOIN ".prefix."surveyvotes AS sv ON(sv.optionid = so.id)
 	LEFT JOIN ".prefix."surveyvotes AS svfind ON(svfind.optionid = so.id AND svfind.userid = ".uid.")
 	LEFT JOIN ".prefix."surveyvotes AS svold ON(svold.surveyid = so.surveyid AND svold.userid = ".uid.")
-	WHERE so.id = $oid GROUP BY s.id", __FILE__, __LINE__);
+	WHERE so.id = $oid GROUP BY s.id, s.status, s.days, s.posts, svfind.id, svold.optionid", __FILE__, __LINE__);
 	
 	if($rs['findvote'] == 0&&$rs['status'] == 1&&ulv > 0&&checkUserVote($rs['days'],$rs['posts']) == 1){
 		if($rs['oldvote']>0){

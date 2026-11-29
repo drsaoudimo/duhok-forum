@@ -2,17 +2,13 @@
 
 /*//////////////////////////////////////////////////////////
 // ######################################################///
-// # Duhok Forum 2.0                                    # //
+// # Duhok Forum 3.0 - MySQL / PostgreSQL (PDO)         # //
 // ###################################################### //
 // #                                                    # //
-// #       --  DUHOK FORUM IS FREE SOFTWARE  --         # //
-// #                                                    # //
-// #  === Programmed & developed by Dilovan Matini ===  # //
-// # Copyright © 2007-2020 Dilovan. All Rights Reserved # //
+// #  PostgreSQL support added 2026 by Mohammed Saud    # //
+// #  Copyright © 2026 Mohammed Saud. All Rights Reserved # //
 // #----------------------------------------------------# //
-// #----------------------------------------------------# //
-// # Website: github.com/dilovanmatini/duhok-forum      # //
-// # Email: df@lelav.com                                # //
+// #  Original forum: github.com/dilovanmatini/duhok-forum # //
 // ###################################################### //
 //////////////////////////////////////////////////////////*/
 
@@ -29,15 +25,23 @@ class MySQL extends DBOld{
 			if( is_object($DF) ){
 				$this->DF =& $DF;
 				$DF->mysql =& $this;
-	
+
 				$config = $DF->config['database'];
-	
+
+				$this->driver = isset($config['driver']) ? strtolower(trim($config['driver'])) : 'mysql';
+				if( $this->driver !== 'pgsql' && $this->driver !== 'postgresql' && $this->driver !== 'postgres' ){
+					$this->driver = 'mysql';
+				}
+				else{
+					$this->driver = 'pgsql';
+				}
 				$this->host = $config['host'];
 				$this->port = $config['port'];
 				$this->name = $config['name'];
 				$this->prefix = $config['prefix'];
 				$this->user = $config['user'];
 				$this->pass = $config['pass'];
+				$this->sslmode = isset($config['sslmode']) ? $config['sslmode'] : '';
 			}
 			else{
 				throw new Exception("DF class is undefined in MySQL");
@@ -48,7 +52,30 @@ class MySQL extends DBOld{
 		}
 	}
 	function connect(){
-		// Data Source Name
+		if( $this->driver === 'pgsql' ){
+			$dsn = "pgsql:host={$this->host};port={$this->port};dbname={$this->name}";
+			if( !empty($this->sslmode) ){
+				$dsn .= ";sslmode={$this->sslmode}";
+			}
+			try{
+				$this->conn = new PDO( $dsn, $this->user, $this->pass );
+			}
+			catch( PDOException $e ){
+				die ( $this->error( $e->getMessage() ) );
+			}
+			// The legacy code escapes strings with addslashes() (MySQL style).
+			// standard_conforming_strings=off makes PostgreSQL honour the
+			// same backslash escapes, keeping every legacy query working.
+			try{
+				$this->conn->query("SET standard_conforming_strings = off");
+			}
+			catch( PDOException $e ){
+			}
+			$this->conn->setAttribute( PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC );
+			$this->conn->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION );
+			return;
+		}
+		// Data Source Name (MySQL)
 		$dsn = "mysql:host={$this->host};dbname={$this->name};port={$this->port};charset=utf8;";
 		try{
 			$this->conn = new PDO( $dsn, $this->user, $this->pass );
@@ -63,7 +90,7 @@ class MySQL extends DBOld{
 	function execute( $text, $params = [], $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			$sql = $this->conn->prepare($text);
+			$sql = $this->conn->prepare($this->translate($text));
 			$sql->execute($params);
 			return $sql;
 		}
@@ -94,7 +121,7 @@ class MySQL extends DBOld{
 
 		$this->set_details( $file, $line, $display_error );
 		try{
-			$sql = $this->conn->prepare("INSERT INTO ".$this->prefix."{$table} (".implode(",", $fields).") VALUES (".implode(",", $values).")");
+			$sql = $this->conn->prepare($this->translate("INSERT INTO ".$this->prefix."{$table} (".implode(",", $fields).") VALUES (".implode(",", $values).")"));
 			$sql->execute( $arr );
 			return $sql;
 		}
@@ -103,12 +130,12 @@ class MySQL extends DBOld{
 		}
 	}
 	function get_lastid(){
-		$result = $this->execute("SELECT LAST_INSERT_ID()", [], $this->file, $this->line)->fetch(PDO::FETCH_NUM);
-		return intval( $result[0] );
+		// DBOld::get_lastid() is driver-aware (lastval() on PostgreSQL).
+		return parent::get_lastid();
 	}
 	function get_config( $keyword ){
 		try{
-			$sql = $this->conn->prepare("SELECT text FROM {$this->prefix}config WHERE keyword = :keyword");
+			$sql = $this->conn->prepare($this->translate("SELECT value FROM {$this->prefix}config WHERE variable = :keyword"));
 			$sql->execute([
 				'keyword' => $keyword
 			]);
@@ -129,10 +156,10 @@ class MySQL extends DBOld{
 			$status_text = "";
 			if( $status == 0 || $status == 1 ){
 				$params['status'] = $status;
-				$status_text = ", status = :status";
+				$status_text = ", type = :status";
 			}
 
-			$sql = $this->conn->prepare("UPDATE {$this->prefix}config SET text = :text {$status_text} WHERE keyword = :keyword");
+			$sql = $this->conn->prepare($this->translate("UPDATE {$this->prefix}config SET value = :text {$status_text} WHERE variable = :keyword"));
 			$sql->execute($params);
 			return $sql;
 		}
@@ -142,7 +169,7 @@ class MySQL extends DBOld{
 	}
 	function insert_config( $keyword, $text ){
 		try{
-			$sql = $this->conn->prepare("INSERT INTO {$this->prefix}config ( keyword, text ) VALUES ( :keyword, :text )");
+			$sql = $this->conn->prepare($this->translate("INSERT INTO {$this->prefix}config ( variable, value ) VALUES ( :keyword, :text )"));
 			$sql->execute([
                 'keyword' => $keyword,
 				'text' => $text

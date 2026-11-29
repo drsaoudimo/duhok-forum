@@ -1,0 +1,235 @@
+/**
+ *
+ * Duhok Forum 3.0 - Modern responsive theme layer
+ * @copyright 2026 Mohammed Saud - All Rights Reserved.
+ * @license GNU General Public License v3
+ *
+ * Loaded AFTER the chosen style + globals.css so it can override the
+ * legacy fixed-width layout with a mobile-friendly, Arabic-first design.
+ * Beautiful Arabic fonts: Cairo / Tajawal / Almarai (Google Fonts, loaded
+ * from class.template.php header) with the bundled Droid Arabic Kufi as
+ * offline fallback.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Base: beautiful Arabic typography                                    */
+/* ------------------------------------------------------------------ */
+html{
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+}
+
+body{
+	font-family: 'Cairo', 'Tajawal', 'Almarai', 'Droid Arabic Kufi', Tahoma, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.7;
+	background: #0b2038;
+	color: #1c2b3a;
+	overflow-x: hidden;
+}
+
+/* Legacy layout wrappers: fluid instead of fixed 100% tables */
+table{
+	max-width: 100%;
+}
+img{
+	max-width: 100%;
+	height: auto;
+}
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="search"],
+input[type="number"],
+textarea,
+select{
+	max-width: 100%;
+	box-sizing: border-box;
+	font-family: inherit;
+	font-size: 14px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Header / branding                                                   */
+/* ------------------------------------------------------------------ */
+.headerbar .right,
+.headerbar .center,
+.headerbar .ex,
+.headerbar .left{
+	background: linear-gradient(180deg, #0d4f8b 0%, #062d55 100%);
+}
+.headerbar .right{
+	height: auto;
+	min-height: 72px;
+	padding: 8px 12px;
+	width: auto;
+}
+.headerbar .right > div{
+	font: 700 20px 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
+	text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.headerbar .left img.left-img{
+	width: 100%;
+	max-width: 334px;
+	height: auto;
+}
+.headerbar .left div.toolsbar .searchInput{
+	width: 160px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer                                                              */
+/* ------------------------------------------------------------------ */
+.asMainFooter,
+.asMainFooter table{
+	width: 100%;
+}
+.asFoText1,
+.asFoText2{
+	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif !important;
+}
+.asFoCount{
+	font-family: 'Cairo', 'Tajawal', Tahoma, sans-serif !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile breakpoints                                                  */
+/* ------------------------------------------------------------------ */
+@media only screen and (max-width: 960px){
+	.headerbar .left,
+	.headerbar .right{
+		display: block;
+		width: 100%;
+		border-width: 1px;
+	}
+	.headerbar .left div.toolsbar{
+		position: static;
+		padding: 6px;
+	}
+	.headerbar .left div.toolsbar .searchInput{
+		width: 70%;
+	}
+	.headerbar .right > img{
+		width: 56px;
+		margin: 0 6px;
+	}
+	.headerbar .right > div{
+		font-size: 17px;
+	}
+}
+
+@media only screen and (max-width: 768px){
+	body{
+		font-size: 13.5px;
+	}
+
+	/* Forum tables become card-like stacked rows */
+	.as-sub-menu ul li{
+		float: none;
+		display: block;
+	}
+	.as-sub-menu ul ul,
+	.as-sub-menu ul ul ul{
+		position: static;
+		width: 100%;
+		background: #0d4f8b;
+		display: none;
+	}
+	.as-sub-menu ul li:hover > ul{
+		display: block;
+	}
+
+	/* Content tables: horizontal scroll instead of breaking layout */
+	table[width="100%"],
+	.asBody > table,
+	.asTopHeader + table{
+		display: block;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	/* Footer columns stack */
+	.asMainFooter td[width="40%"],
+	.asMainFooter td[width="2%"],
+	.asMainFooter td{
+		display: block;
+		width: 100% !important;
+		text-align: center;
+		padding: 6px 4px;
+	}
+	.asMainFooter td[width="2%"] img,
+	.asMainFooter > table > tbody > tr > td > img{
+		display: none;
+	}
+
+	/* Stat boxes wrap */
+	.asMainFooter .asFoCount{
+		display: inline-block;
+		margin: 2px;
+	}
+
+	/* Buttons & inputs friendlier for touch */
+	.buttonOut,
+	.buttonOver,
+	.buttonDown,
+	input[type="submit"],
+	.button{
+		min-height: 34px;
+		padding: 6px 14px;
+		font-size: 14px;
+	}
+}
+
+@media only screen and (max-width: 480px){
+	body{
+		font-size: 13px;
+	}
+	.headerbar .right > div{
+		font-size: 15px;
+	}
+	.headerbar .right > img{
+		width: 44px;
+	}
+	.headerbar .left img.left-img{
+		max-width: 100%;
+	}
+	/* Topic/post message text */
+	.asMessage,
+	.asNormal,
+	.asFixed,
+	.asFirst{
+		word-wrap: break-word;
+		overflow-wrap: break-word;
+	}
+	/* PM / editor boxes */
+	textarea{
+		width: 100%;
+		min-height: 120px;
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Small polish (all sizes)                                            */
+/* ------------------------------------------------------------------ */
+a{
+	transition: color 0.15s ease;
+}
+.asHeader,
+.asTopHeader,
+.asTopHeader2{
+	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
+	font-weight: 700;
+}
+.asTitle{
+	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce){
+	*,
+	*::before,
+	*::after{
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

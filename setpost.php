@@ -159,6 +159,32 @@ if( $type == 'newtopic' ){
 		)", __FILE__, __LINE__);
 		$mysql->update("userflag SET posts = posts + 1, lpdate = '".time."', lpid = '$t', lptype = 'topic' WHERE id = '".uid."'", __FILE__, __LINE__);
 		$mysql->update("forum SET topics = topics + 1, lpauthor = '".uid."', lpdate = '".time."' WHERE id = '$forumid'", __FILE__, __LINE__);
+
+		// AI: when a member shares (creates) a topic, also try to publish a
+		// free AI topic in the same forum (respects AI cooldown, best-effort).
+		// Registered as a shutdown task so the success message shows first.
+		if(isset($DF->AI) && is_object($DF->AI) && $DF->AI->enabled){
+			$__aiForum = $forumid;
+			$__aiCat = intval($rs['catid']);
+			register_shutdown_function(function() use ($DF, $__aiForum, $__aiCat){
+				try{
+					if(!headers_sent()){
+						@ob_end_flush();
+					}
+					@flush();
+					ignore_user_abort(true);
+					@set_time_limit(70);
+					$DF->AI->forumId = $__aiForum;
+					$DF->AI->catid = $__aiCat;
+					$DF->AI->ensureUser();
+					$DF->AI->postTopic();
+				}
+				catch(Exception $e){
+					// never break posting because of AI
+				}
+			});
+		}
+
 		$otherLinks=array(
 			"topics.php?t=$t","إضغط هنا للرجوع للموضوع",
 			"forums.php?f=$forumid","إضغط هنا للرجوع للمنتدى"

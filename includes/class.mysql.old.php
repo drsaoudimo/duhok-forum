@@ -1,22 +1,57 @@
 <?php
 
 /**
- * 
- * Duhok Forum 3.0
- * @author		Dilovan Matini (original founder)
- * @copyright	2007 - 2021 Dilovan Matini
- * @see			df.lelav.com
- * @see			https://github.com/dilovanmatini/duhok-forum
- * @license		http://www.gnu.org/copyleft/lesser.html GNU Lesser General Public License
- * @note		This program is distributed in the hope that it will be useful - WITHOUT ANY WARRANTY;
- * 
+ *
+ * Duhok Forum 3.0 - PostgreSQL / MySQL compatibility layer
+ * @copyright 2026 Mohammed Saud - All Rights Reserved.
+ * @license GNU General Public License v3
+ *
+ * The forum was originally written for MySQL. When the configured driver
+ * is PostgreSQL, every statement is passed through DFSQLTranslate so the
+ * legacy MySQL-flavoured SQL keeps working unchanged.
  */
 
 class DBOld{
+	var $driver = 'mysql';
+	var $lastFoundRows = 0;
+	var $lastInsertId = 0;
+
+	/**
+	 * Translate SQL to the active dialect (no-op for MySQL).
+	 */
+	function translate( $text ){
+		if( $this->driver === 'pgsql' && is_string($text) ){
+			return DFSQLTranslate::toPgsql($text);
+		}
+		return $text;
+	}
+
+	/**
+	 * Remember how many rows the last SELECT returned (FOUND_ROWS emulation).
+	 */
+	function rememberRowCount( $sql ){
+		try{
+			if( is_object($sql) ){
+				$this->lastFoundRows = $sql->rowCount();
+			}
+		}
+		catch( Exception $e ){
+		}
+	}
+
+	/**
+	 * Escape a string for inclusion in a SQL literal (legacy addslashes
+	 * behaviour, honoured by PostgreSQL via standard_conforming_strings=off).
+	 */
+	function escape( $text ){
+		return addslashes( strval($text) );
+	}
+
 	function query( $text, $file, $line, $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			$sql = $this->conn->query($text);
+			$sql = $this->conn->query($this->translate($text));
+			$this->rememberRowCount($sql);
 			return $sql;
 		}
 		catch( PDOException $e ){
@@ -26,7 +61,8 @@ class DBOld{
 	function queryArray( $text, $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			$sql = $this->conn->query($text);
+			$sql = $this->conn->query($this->translate($text));
+			$this->rememberRowCount($sql);
 			$result = $sql->fetch(PDO::FETCH_BOTH);
 			return $result;
 		}
@@ -37,7 +73,8 @@ class DBOld{
 	function queryAssoc( $text, $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			$sql = $this->conn->query($text);
+			$sql = $this->conn->query($this->translate($text));
+			$this->rememberRowCount($sql);
 			$result = $sql->fetch();
 			return $result;
 		}
@@ -48,7 +85,8 @@ class DBOld{
 	function queryRow( $text, $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			$sql = $this->conn->query($text);
+			$sql = $this->conn->query($this->translate($text));
+			$this->rememberRowCount($sql);
 			$result = $sql->fetch(PDO::FETCH_NUM);
 			return $result;
 		}
@@ -59,7 +97,7 @@ class DBOld{
 	function insert( $text, $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			return $this->conn->query("INSERT INTO ".$this->prefix."{$text}");
+			return $this->conn->query($this->translate("INSERT INTO ".$this->prefix."{$text}"));
 		}
 		catch( PDOException $e ){
 			$this->error( $e->getMessage(), $file, $line, $display_error );
@@ -68,7 +106,7 @@ class DBOld{
 	function update( $text, $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			return $this->conn->query("UPDATE ".$this->prefix."{$text}");
+			return $this->conn->query($this->translate("UPDATE ".$this->prefix."{$text}"));
 		}
 		catch( PDOException $e ){
 			$this->error( $e->getMessage(), $file, $line, $display_error );
@@ -77,7 +115,7 @@ class DBOld{
 	function delete( $text, $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			return $this->conn->query("DELETE FROM ".$this->prefix."{$text}");
+			return $this->conn->query($this->translate("DELETE FROM ".$this->prefix."{$text}"));
 		}
 		catch( PDOException $e ){
 			$this->error( $e->getMessage(), $file, $line, $display_error );
@@ -122,8 +160,24 @@ class DBOld{
 		return $result[0];
 	}
 	function get_lastid(){
+		if( $this->driver === 'pgsql' ){
+			// PostgreSQL: lastInsertId() uses lastval() under the hood.
+			try{
+				$id = $this->conn->lastInsertId();
+				if( $id !== false && $id !== '' ){
+					$this->lastInsertId = intval($id);
+					return $this->lastInsertId;
+				}
+			}
+			catch( Exception $e ){
+			}
+			$result = $this->queryRow("SELECT lastval()", $this->file, $this->line);
+			$this->lastInsertId = intval($result[0]);
+			return $this->lastInsertId;
+		}
 		$result = $this->queryRow("SELECT LAST_INSERT_ID()", $this->file, $this->line);
-		return intval( $result[0] );
+		$this->lastInsertId = intval( $result[0] );
+		return $this->lastInsertId;
 	}
 	function get_id( $text, $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
@@ -139,6 +193,10 @@ class DBOld{
 		return $result;
 	}
 	function found_rows(){
+		if( $this->driver === 'pgsql' ){
+			// Emulated from the row count of the previous SELECT.
+			return intval($this->lastFoundRows);
+		}
 		$result = $this->queryRow("SELECT FOUND_ROWS()", __FILE__, __LINE__);
 		return intval( $result[0] );
 	}

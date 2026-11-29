@@ -78,10 +78,15 @@ class Template{
 		// head tag children
 		$head_rows = "";
 		$head_rows .= "\n<meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\" />";
+		$head_rows .= "\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=5.0\" />";
 		$head_rows .= "\n<meta http-equiv=\"Content-Language\" content=\"ar-iq\" />";
-		$head_rows .= "\n<meta name=\"copyright\" content=\"Duhok Forum: Copyright © 2009-2021 Dilovan Matini\" />";
+		$head_rows .= "\n<meta name=\"copyright\" content=\"حقوق محمد سعودي 2026 رقم الهاتف 00213657348908\" />";
 		$head_rows .= "\n<meta name=\"keywords\" content=\"{$forumTitle}{$subTitle}, ".site_keywords."\" />";
 		$head_rows .= "\n<meta name=\"description\" content=\"{$forumTitle}{$subTitle}\" />";
+		// Beautiful Arabic fonts (Google Fonts, with local Droid Kufi fallback)
+		$head_rows .= "\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />";
+		$head_rows .= "\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"\" />";
+		$head_rows .= "\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Tajawal:wght@400;500;700&family=Almarai:wght@400;700&display=swap\" />";
 		$head_rows .= "\n<link rel=\"icon\" href=\"./favicon.ico\" type=\"image/x-icon\" />";
 		$head_rows .= "\n<link rel=\"shortcut icon\" href=\"./favicon.ico\" type=\"image/x-icon\" />";
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/reset.css".x."\" />";
@@ -92,6 +97,7 @@ class Template{
 			$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/".choosed_stylefont.".css".x."\" />";
 		}
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/globals.css".x."\" />";
+		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/theme.css".x."\" />";
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"js/dm/assets/style-1.0.css".x."\" />";
 		$head_rows .= "\n<script type=\"text/javascript\" src=\"js/jquery/jquery-1.11.1.min.js".x."\"></script>";
 		$head_rows .= "\n<script type=\"text/javascript\" src=\"js/jquery/jquery-migrate-1.2.1.min.js".x."\"></script>";
@@ -524,10 +530,10 @@ class Template{
 										<td class=\"asC2 asFoText1\" dir=\"ltr\"><img src=\"images/favicon/light/favicon-32x32.png\" style=\"width:24px;\"> Duhok Forum "._script_version."</td>
 									</tr>
 									<tr>
-										<td class=\"asCSilverLight asFoText2\" dir=\"ltr\"><nobr>".forum_copy_right."</nobr></td>
+										<td class=\"asCSilverLight asFoText2\"><nobr>حقوق محمد سعودي 2026 رقم الهاتف 00213657348908</nobr></td>
 									</tr>
 									<tr>
-										<td class=\"asC2 asFoText2\" dir=\"ltr\" onclick=\"dm.goTo('http://dilovanmatini.com');\" style=\"cursor:pointer;\"><nobr>Programmed By Dilovan Matini</nobr></td>
+										<td class=\"asC2 asFoText2\"><nobr>".forum_copy_right."</nobr></td>
 									</tr>
 								</table>
 								</td>
