@@ -1,18 +1,16 @@
 /**
- *
- * Duhok Forum 3.0 - Modern responsive theme layer
+ * Duhok Forum 3.0 - Medical theme + responsive layer
  * @copyright 2026 Mohammed Saud - All Rights Reserved.
  * @license GNU General Public License v3
  *
- * Loaded AFTER the chosen style + globals.css so it can override the
- * legacy fixed-width layout with a mobile-friendly, Arabic-first design.
- * Beautiful Arabic fonts: Cairo / Tajawal / Almarai (Google Fonts, loaded
- * from class.template.php header) with the bundled Droid Arabic Kufi as
- * offline fallback.
+ * Medical (clinic) palette: teal / sea-green / clean white cards.
+ * Loaded AFTER the chosen style + globals.css so it overrides legacy colors.
+ * Fonts: Cairo / Tajawal / Almarai (Google Fonts) + Droid Arabic Kufi fallback.
+ * Includes Arabic/French UI support and strong mobile breakpoints.
  */
 
 /* ------------------------------------------------------------------ */
-/* Base: beautiful Arabic typography                                    */
+/* Base: clean medical look                                            */
 /* ------------------------------------------------------------------ */
 html{
 	-webkit-text-size-adjust: 100%;
@@ -23,12 +21,12 @@ body{
 	font-family: 'Cairo', 'Tajawal', 'Almarai', 'Droid Arabic Kufi', Tahoma, Arial, sans-serif;
 	font-size: 14px;
 	line-height: 1.7;
-	background: #0b2038;
-	color: #1c2b3a;
+	background: #e8f6f4;
+	background-image: linear-gradient(180deg, #dff3ef 0%, #e8f6f4 220px, #e8f6f4 100%);
+	color: #1a2e35;
 	overflow-x: hidden;
 }
 
-/* Legacy layout wrappers: fluid instead of fixed 100% tables */
 table{
 	max-width: 100%;
 }
@@ -47,34 +45,145 @@ select{
 	box-sizing: border-box;
 	font-family: inherit;
 	font-size: 14px;
+	border-radius: 6px;
+	border: 1px solid #b7d9d4;
+	padding: 6px 8px;
+	background: #fff;
+}
+input:focus, textarea:focus, select:focus{
+	outline: none;
+	border-color: #0d9488;
+	box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
 }
 
 /* ------------------------------------------------------------------ */
-/* Header / branding                                                   */
+/* Header / branding — medical teal                                    */
 /* ------------------------------------------------------------------ */
 .headerbar .right,
 .headerbar .center,
 .headerbar .ex,
 .headerbar .left{
-	background: linear-gradient(180deg, #0d4f8b 0%, #062d55 100%);
+	background: linear-gradient(180deg, #0f766e 0%, #115e59 55%, #0f766e 100%);
+	border-color: #0f766e;
 }
 .headerbar .right{
 	height: auto;
 	min-height: 72px;
 	padding: 8px 12px;
 	width: auto;
+	border: none;
 }
 .headerbar .right > div{
 	font: 700 20px 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
-	text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+	color: #fff;
+	text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.headerbar .right > img{
+	width: 56px;
+	margin: 0 8px;
+}
+.headerbar .left{
+	border: none;
 }
 .headerbar .left img.left-img{
 	width: 100%;
 	max-width: 334px;
 	height: auto;
 }
+.headerbar .left div.toolsbar{
+	position: static;
+	padding: 6px;
+}
 .headerbar .left div.toolsbar .searchInput{
 	width: 160px;
+	background: rgba(255, 255, 255, 0.95);
+	color: #1a2e35;
+	border-radius: 4px;
+}
+.header-bg{
+	background: #0f766e !important;
+}
+.as-main-menu,
+.as-sub-menu{
+	background: #0f766e !important;
+}
+.as-sub-menu > ul > li > a,
+.as-sub-menu ul li a{
+	color: #eafffb !important;
+}
+.as-sub-menu > ul > li:hover > a,
+.as-sub-menu > ul > li > a:hover{
+	background: #14b8a6 !important;
+}
+
+/* Language switcher */
+.lang-panel .lang-btn{
+	display: inline-block;
+	min-width: 28px;
+	padding: 2px 8px;
+	margin: 0 2px;
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.15);
+	color: #eafffb;
+	text-decoration: none;
+	font-weight: 700;
+	font-size: 13px;
+	line-height: 1.6;
+}
+.lang-panel .lang-btn.current,
+.lang-panel .lang-btn:hover{
+	background: #fff;
+	color: #0f766e;
+}
+html[dir="ltr"] .lang-panel .lang-btn{
+	direction: ltr;
+}
+
+/* Content cards — clean white on mint */
+.asBody,
+.asNormal,
+.asNormalB,
+.asNormalDot{
+	background: #ffffff !important;
+	color: #1a2e35 !important;
+}
+.asHeader,
+.asTopHeader,
+.asTopHeader2,
+.asTitle{
+	background: #ccfbf1 !important;
+	color: #115e59 !important;
+}
+.asDark,
+.asDarkB,
+.asDarkDot{
+	background: #0f766e !important;
+	color: #fff !important;
+}
+.asError,
+.asErrorB,
+.asErrorDot{
+	background: #b91c1c !important;
+	color: #fff !important;
+}
+.asMainFooter{
+	background: #134e4a !important;
+	color: #ccfbf1 !important;
+}
+.asFoText1,
+.asFoText2,
+.asFoCount{
+	color: #ccfbf1 !important;
+}
+.asTextFooter{
+	color: #5eead4 !important;
+}
+/* Links */
+a, .asAC2 a, .asAC2 a:hover{
+	color: #0f766e;
+}
+.asAC1 a, .asAC1 a:hover{
+	color: #fff;
 }
 
 /* ------------------------------------------------------------------ */
@@ -90,6 +199,8 @@ select{
 }
 .asFoCount{
 	font-family: 'Cairo', 'Tajawal', Tahoma, sans-serif !important;
+	font-weight: 700;
+	color: #5eead4 !important;
 }
 
 /* ------------------------------------------------------------------ */
@@ -100,7 +211,7 @@ select{
 	.headerbar .right{
 		display: block;
 		width: 100%;
-		border-width: 1px;
+		border-width: 0;
 	}
 	.headerbar .left div.toolsbar{
 		position: static;
@@ -116,6 +227,14 @@ select{
 	.headerbar .right > div{
 		font-size: 17px;
 	}
+	/* login bar wraps */
+	.login-panel{
+		display: inline-block;
+		padding: 4px 6px !important;
+	}
+	.login-panel input.input{
+		width: 90px !important;
+	}
 }
 
 @media only screen and (max-width: 768px){
@@ -123,19 +242,25 @@ select{
 		font-size: 13.5px;
 	}
 
-	/* Forum tables become card-like stacked rows */
 	.as-sub-menu ul li{
 		float: none;
 		display: block;
+		width: 100%;
+	}
+	.as-sub-menu ul li > a{
+		display: block;
+		padding: 10px 12px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 	}
 	.as-sub-menu ul ul,
 	.as-sub-menu ul ul ul{
 		position: static;
 		width: 100%;
-		background: #0d4f8b;
+		background: #115e59;
 		display: none;
 	}
-	.as-sub-menu ul li:hover > ul{
+	.as-sub-menu ul li:hover > ul,
+	.as-sub-menu ul li.open > ul{
 		display: block;
 	}
 
@@ -162,21 +287,26 @@ select{
 		display: none;
 	}
 
-	/* Stat boxes wrap */
 	.asMainFooter .asFoCount{
 		display: inline-block;
 		margin: 2px;
+		font-size: 16px;
 	}
 
-	/* Buttons & inputs friendlier for touch */
 	.buttonOut,
 	.buttonOver,
 	.buttonDown,
 	input[type="submit"],
 	.button{
-		min-height: 34px;
-		padding: 6px 14px;
+		min-height: 36px;
+		padding: 8px 16px;
 		font-size: 14px;
+	}
+
+	/* Forum list rows */
+	.asFixed, .asFixedB,
+	.asFirst, .asFirstB{
+		word-wrap: break-word;
 	}
 }
 
@@ -193,7 +323,6 @@ select{
 	.headerbar .left img.left-img{
 		max-width: 100%;
 	}
-	/* Topic/post message text */
 	.asMessage,
 	.asNormal,
 	.asFixed,
@@ -201,15 +330,23 @@ select{
 		word-wrap: break-word;
 		overflow-wrap: break-word;
 	}
-	/* PM / editor boxes */
 	textarea{
 		width: 100%;
 		min-height: 120px;
 	}
+	/* tighter toolsbar */
+	.styles-panel td,
+	.font-panel td,
+	.lang-panel{
+		padding: 2px 4px !important;
+	}
+	.searchInput{
+		width: 100% !important;
+	}
 }
 
 /* ------------------------------------------------------------------ */
-/* Small polish (all sizes)                                            */
+/* Polish (all sizes)                                                  */
 /* ------------------------------------------------------------------ */
 a{
 	transition: color 0.15s ease;
@@ -223,8 +360,11 @@ a{
 .asTitle{
 	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
 }
+/* subtle card radius on main bodies */
+.asBody{
+	border-radius: 0 0 4px 4px;
+}
 
-/* Respect user motion preferences */
 @media (prefers-reduced-motion: reduce){
 	*,
 	*::before,
@@ -232,4 +372,12 @@ a{
 		animation-duration: 0.01ms !important;
 		transition-duration: 0.01ms !important;
 	}
+}
+
+/* French (LTR) tweaks */
+html[dir="ltr"] body{
+	text-align: left;
+}
+html[dir="ltr"] .headerbar .right{
+	text-align: left;
 }
