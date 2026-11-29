@@ -1,383 +1,779 @@
 /**
- * Duhok Forum 3.0 - Medical theme + responsive layer
+ * Duhok Forum 3.0 — Modern responsive theme
  * @copyright 2026 Mohammed Saud - All Rights Reserved.
  * @license GNU General Public License v3
  *
- * Medical (clinic) palette: teal / sea-green / clean white cards.
- * Loaded AFTER the chosen style + globals.css so it overrides legacy colors.
- * Fonts: Cairo / Tajawal / Almarai (Google Fonts) + Droid Arabic Kufi fallback.
- * Includes Arabic/French UI support and strong mobile breakpoints.
+ * Complete visual overhaul loaded AFTER legacy style.css + globals.css.
+ * Design: clean medical teal, card layout, mobile-first breakpoints.
+ * Fonts: Cairo / Tajawal / Almarai (Google Fonts) + Droid Arabic Kufi.
  */
 
-/* ------------------------------------------------------------------ */
-/* Base: clean medical look                                            */
-/* ------------------------------------------------------------------ */
+/* ================================================================
+   1. RESET / BASE
+   ================================================================ */
+*, *::before, *::after{ box-sizing: border-box; }
+
 html{
 	-webkit-text-size-adjust: 100%;
 	-webkit-tap-highlight-color: transparent;
+	scroll-behavior: smooth;
 }
 
 body{
+	margin: 0;
+	padding: 0;
 	font-family: 'Cairo', 'Tajawal', 'Almarai', 'Droid Arabic Kufi', Tahoma, Arial, sans-serif;
-	font-size: 14px;
-	line-height: 1.7;
-	background: #e8f6f4;
-	background-image: linear-gradient(180deg, #dff3ef 0%, #e8f6f4 220px, #e8f6f4 100%);
-	color: #1a2e35;
+	font-size: 15px;
+	line-height: 1.75;
+	color: #1e2a32;
+	background:
+		radial-gradient(1200px 400px at 50% -100px, rgba(13,148,136,.12), transparent 70%),
+		#f0f7f6;
 	overflow-x: hidden;
+	min-height: 100vh;
 }
 
-table{
-	max-width: 100%;
+img{ max-width: 100%; height: auto; border: 0; }
+table{ max-width: 100%; border-collapse: collapse; }
+
+a{
+	color: #0d7a70;
+	text-decoration: none;
+	transition: color .15s ease, background .15s ease;
 }
-img{
+a:hover{ color: #0f9488; }
+
+input[type="text"], input[type="password"], input[type="email"],
+input[type="search"], input[type="number"], textarea, select{
 	max-width: 100%;
-	height: auto;
-}
-input[type="text"],
-input[type="password"],
-input[type="email"],
-input[type="search"],
-input[type="number"],
-textarea,
-select{
-	max-width: 100%;
-	box-sizing: border-box;
 	font-family: inherit;
 	font-size: 14px;
-	border-radius: 6px;
-	border: 1px solid #b7d9d4;
-	padding: 6px 8px;
+	padding: 9px 12px;
+	border: 1.5px solid #d5e5e3;
+	border-radius: 10px;
 	background: #fff;
+	color: #1e2a32;
+	transition: border-color .15s, box-shadow .15s;
 }
 input:focus, textarea:focus, select:focus{
 	outline: none;
 	border-color: #0d9488;
-	box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
+	box-shadow: 0 0 0 4px rgba(13,148,136,.15);
 }
 
-/* ------------------------------------------------------------------ */
-/* Header / branding — medical teal                                    */
-/* ------------------------------------------------------------------ */
-.headerbar .right,
-.headerbar .center,
-.headerbar .ex,
-.headerbar .left{
-	background: linear-gradient(180deg, #0f766e 0%, #115e59 55%, #0f766e 100%);
-	border-color: #0f766e;
+/* ================================================================
+   2. TOP UTILITY BAR (admin icons / user)
+   ================================================================ */
+.header-bg{
+	background: #0b3d3a !important;
+	padding: 0 !important;
+}
+table.headerbar + table,
+body > table:first-of-type{
+	/* first full-width table is often the top bar wrapper */
+}
+
+/* ================================================================
+   3. MAIN HEADER — logo + tools in one modern band
+   ================================================================ */
+table.headerbar{
+	width: 100% !important;
+	margin: 0 !important;
+	border: 0 !important;
+	border-collapse: separate !important;
+	border-spacing: 0 !important;
+	table-layout: fixed !important;
+}
+.headerbar > tbody > tr,
+.headerbar > tr{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	width: 100%;
+}
+.headerbar td{
+	display: block;
+	vertical-align: middle;
+	border: 0 !important;
+	padding: 0 !important;
+	background: linear-gradient(135deg, #0f766e 0%, #115e59 55%, #0d9488 100%) !important;
 }
 .headerbar .right{
-	height: auto;
-	min-height: 72px;
-	padding: 8px 12px;
-	width: auto;
-	border: none;
-}
-.headerbar .right > div{
-	font: 700 20px 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
-	color: #fff;
-	text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+	flex: 1 1 auto;
+	width: auto !important;
+	min-height: 84px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 16px !important;
 }
 .headerbar .right > img{
-	width: 56px;
-	margin: 0 8px;
+	width: 54px !important;
+	height: auto;
+	margin: 0 !important;
+	filter: drop-shadow(0 2px 4px rgba(0,0,0,.25));
+}
+.headerbar .right > div{
+	display: inline-block;
+	font: 800 22px/1.3 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif !important;
+	color: #fff !important;
+	text-shadow: none !important;
+	letter-spacing: -.3px;
 }
 .headerbar .left{
-	border: none;
+	flex: 0 0 auto;
+	width: auto !important;
+	min-width: 260px;
+	background: rgba(0,0,0,.12) !important;
+	border-right: 1px solid rgba(255,255,255,.12) !important;
+}
+.headerbar .left > div.left-div{
+	float: none !important;
+	display: block !important;
+	position: static !important;
+	width: 100% !important;
+	height: auto !important;
 }
 .headerbar .left img.left-img{
-	width: 100%;
-	max-width: 334px;
-	height: auto;
+	display: none; /* decorative banner image — hide on modern layout */
 }
 .headerbar .left div.toolsbar{
-	position: static;
-	padding: 6px;
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	padding: 10px 12px !important;
+	width: 100%;
+}
+.headerbar .left div.toolsbar .searchPanel{
+	position: relative;
+	width: 100%;
 }
 .headerbar .left div.toolsbar .searchInput{
-	width: 160px;
-	background: rgba(255, 255, 255, 0.95);
-	color: #1a2e35;
-	border-radius: 4px;
+	width: 100% !important;
+	height: 36px !important;
+	padding: 6px 34px 6px 12px;
+	border: 0;
+	border-radius: 10px;
+	background: rgba(255,255,255,.95) !important;
+	color: #1e2a32 !important;
+	font-size: 14px;
+	box-shadow: inset 0 1px 2px rgba(0,0,0,.06);
 }
-.header-bg{
-	background: #0f766e !important;
+.headerbar .left div.toolsbar .searchIcon{
+	left: auto !important;
+	right: 10px !important;
+	top: 11px !important;
 }
-.as-main-menu,
-.as-sub-menu{
-	background: #0f766e !important;
-}
-.as-sub-menu > ul > li > a,
-.as-sub-menu ul li a{
-	color: #eafffb !important;
-}
-.as-sub-menu > ul > li:hover > a,
-.as-sub-menu > ul > li > a:hover{
-	background: #14b8a6 !important;
+.headerbar .left div.toolsbar .searchResult{
+	left: 0 !important;
+	right: 0 !important;
+	width: 100% !important;
+	top: 40px !important;
 }
 
-/* Language switcher */
+/* toolsbar sub-panels: search / colors / fonts / lang / time */
+.toolsbar > table,
+.toolsbar table{
+	width: 100% !important;
+	margin: 0 !important;
+}
+.toolsbar .asTitle{
+	background: transparent !important;
+	color: rgba(255,255,255,.85) !important;
+	border: 0 !important;
+	padding: 4px 2px !important;
+	font-size: 12px !important;
+}
+.styles-panel td,
+.font-panel td,
+.time-panel td,
+.lang-panel{
+	border: 0 !important;
+	background: rgba(255,255,255,.14) !important;
+	color: #eafffb !important;
+	cursor: pointer;
+	border-radius: 6px !important;
+	font-size: 11px !important;
+	padding: 4px 8px !important;
+	margin: 2px;
+	transition: background .15s;
+}
+.styles-panel td:hover,
+.font-panel td:hover,
+.lang-panel .lang-btn:hover{
+	background: rgba(255,255,255,.32) !important;
+}
+.styles-panel td.current,
+.font-panel td.current,
+.lang-panel .lang-btn.current{
+	background: #fff !important;
+	color: #0f766e !important;
+	font-weight: 700;
+}
 .lang-panel .lang-btn{
 	display: inline-block;
-	min-width: 28px;
-	padding: 2px 8px;
-	margin: 0 2px;
-	border-radius: 4px;
-	background: rgba(255, 255, 255, 0.15);
+	min-width: 30px;
+	padding: 4px 10px;
+	border-radius: 6px;
+	background: rgba(255,255,255,.14);
 	color: #eafffb;
 	text-decoration: none;
 	font-weight: 700;
-	font-size: 13px;
-	line-height: 1.6;
+	font-size: 12px;
+	text-align: center;
 }
-.lang-panel .lang-btn.current,
-.lang-panel .lang-btn:hover{
-	background: #fff;
-	color: #0f766e;
-}
-html[dir="ltr"] .lang-panel .lang-btn{
-	direction: ltr;
+.time-panel .linktab,
+.time-panel td{
+	background: rgba(255,255,255,.14) !important;
+	color: #eafffb !important;
+	border-radius: 6px !important;
+	padding: 4px 10px !important;
 }
 
-/* Content cards — clean white on mint */
-.asBody,
-.asNormal,
-.asNormalB,
-.asNormalDot{
-	background: #ffffff !important;
-	color: #1a2e35 !important;
+/* ================================================================
+   4. LOGIN STRIP (above header)
+   ================================================================ */
+.login-panel{
+	background: #0b3d3a !important;
+	color: #ccfbf1 !important;
+	padding: 6px 10px !important;
+	border: 0 !important;
+	font-size: 13px !important;
 }
-.asHeader,
+.login-panel input.input{
+	width: 110px !important;
+	height: 32px;
+	padding: 4px 10px;
+	border-radius: 8px;
+	border: 1.5px solid rgba(255,255,255,.2);
+	background: rgba(255,255,255,.95);
+	color: #1e2a32;
+}
+.login-panel .button,
+.login-panel .buttonOut,
+.login-panel .buttonOver,
+.login-panel .buttonDown{
+	border: 0 !important;
+	border-radius: 8px !important;
+	background: #14b8a6 !important;
+	color: #fff !important;
+	padding: 6px 16px !important;
+	font-weight: 700;
+	cursor: pointer;
+	box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+.login-panel .button:hover{ background: #2dd4bf !important; }
+
+/* header user icons row */
+.header-icons, .header-icons2{ vertical-align: middle; }
+.header-icons img, .header-icons2 img{ opacity: .9; }
+.asACWhite, .asACWhite a{ color: #fff !important; font-weight: 700; }
+
+/* ================================================================
+   5. MAIN NAV MENU
+   ================================================================ */
+.as-main-menu{
+	width: 100% !important;
+	height: auto !important;
+	min-height: 46px;
+	background: #0f766e !important;
+	border: 0 !important;
+	border-bottom: 3px solid #0d9488 !important;
+	padding: 0 4px;
+}
+.as-sub-menu{
+	background: transparent !important;
+	padding: 0 !important;
+}
+.as-sub-menu > ul{
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+}
+.as-sub-menu li{
+	float: none !important;
+	position: relative;
+	display: block;
+}
+.as-sub-menu > ul > li > a,
+.as-sub-menu > ul > li > span > a{
+	display: block;
+	padding: 12px 14px;
+	color: #eafffb !important;
+	font-weight: 600;
+	font-size: 14px;
+	text-decoration: none;
+	border-radius: 8px 8px 0 0;
+	white-space: nowrap;
+	transition: background .15s, color .15s;
+}
+.as-sub-menu > ul > li > a:hover,
+.as-sub-menu > ul > li:hover > a{
+	background: rgba(255,255,255,.14) !important;
+	color: #fff !important;
+}
+/* dropdowns */
+.as-sub-menu ul ul{
+	position: absolute !important;
+	top: 100% !important;
+	right: 0 !important;
+	left: auto;
+	width: 240px !important;
+	background: #fff !important;
+	border: 1px solid #e2eeec;
+	border-radius: 0 0 12px 12px;
+	box-shadow: 0 12px 32px rgba(15,118,110,.18) !important;
+	padding: 6px !important;
+	margin: 0;
+	display: none;
+	z-index: 50;
+	float: none !important;
+}
+.as-sub-menu ul ul ul{
+	position: absolute !important;
+	top: 0 !important;
+	right: 100% !important;
+	left: auto;
+	width: 240px !important;
+	border-radius: 12px;
+	margin-right: 4px;
+}
+.as-sub-menu li:hover > ul,
+.as-sub-menu li.open > ul{
+	display: block !important;
+}
+.as-main-menu ul ul .menu-item a,
+.as-sub-menu ul ul .menu-item a{
+	display: block !important;
+	width: auto !important;
+	padding: 9px 12px !important;
+	margin: 0 !important;
+	color: #2a3e46 !important;
+	background: transparent !important;
+	text-shadow: none !important;
+	border: 0 !important;
+	border-radius: 8px;
+	text-align: right;
+	font-size: 13.5px;
+}
+html[dir="ltr"] .as-main-menu ul ul .menu-item a{ text-align: left; }
+.as-main-menu ul ul .menu-item a:hover,
+.as-sub-menu ul ul .menu-item a:hover{
+	background: #e6f7f4 !important;
+	color: #0f766e !important;
+}
+
+/* ================================================================
+   6. CONTENT CARDS / SECTION HEADERS
+   ================================================================ */
 .asTopHeader,
 .asTopHeader2,
-.asTitle{
-	background: #ccfbf1 !important;
-	color: #115e59 !important;
+.asHeader{
+	background: linear-gradient(135deg, #0f766e, #14b8a6) !important;
+	color: #fff !important;
+	border: 0 !important;
+	border-radius: 12px 12px 0 0 !important;
+	padding: 12px 16px !important;
+	font-weight: 700;
+	font-size: 15px;
+	box-shadow: 0 4px 14px rgba(15,118,110,.2);
 }
-.asDark,
-.asDarkB,
-.asDarkDot{
+.asTitle{
+	background: #f0faf8 !important;
+	color: #0f766e !important;
+	border: 0 !important;
+	font-weight: 700;
+	padding: 8px 12px !important;
+}
+.asBody{
+	background: #fff !important;
+	color: #1e2a32 !important;
+	border: 1px solid #e0efed !important;
+	border-top: 0 !important;
+	border-radius: 0 0 12px 12px !important;
+	padding: 14px 16px !important;
+	box-shadow: 0 8px 28px rgba(15,118,110,.08);
+}
+/* standalone asBody without header above */
+td.asBody:first-child,
+.asBody:first-child{ border-radius: 12px !important; border-top: 1px solid #e0efed !important; }
+
+.asNormal, .asNormalB, .asNormalDot{
+	background: #fff !important;
+	color: #1e2a32 !important;
+	border-color: #e8f2f0 !important;
+}
+.asFixed, .asFixedB, .asFixedDot{
+	background: #f4fbfa !important;
+	color: #1e2a32 !important;
+	border-color: #e0efed !important;
+}
+.asFirst, .asFirstB, .asFirstDot{
+	background: #e6f7f4 !important;
+	color: #1e2a32 !important;
+	border-color: #cfece7 !important;
+}
+.asDark, .asDarkB, .asDarkDot{
+	background: #0f766e !important;
+	color: #fff !important;
+	border: 0 !important;
+	font-weight: 700;
+}
+.asError, .asErrorB, .asErrorDot{
+	background: #dc2626 !important;
+	color: #fff !important;
+	border: 0 !important;
+}
+.asSelect, .asSelectB, .asSelectDot{
+	background: #f59e0b !important;
+	color: #fff !important;
+}
+
+/* forum list tables: strip heavy borders */
+.asBody > table,
+.asTopHeader + table{
+	width: 100%;
+	border-collapse: collapse;
+}
+.asBody table td,
+.asBody table th{
+	border: 0 !important;
+	border-bottom: 1px solid #eef6f5 !important;
+	padding: 10px 10px !important;
+	vertical-align: middle;
+}
+.asBody table tr:last-child td{ border-bottom: 0 !important; }
+.asBody table tr:hover td{ background: rgba(13,148,136,.04); }
+
+/* section category bar */
+.asC1, .asAC1 a{ color: #fff !important; font-weight: 700; }
+.asC2, .asAC2 a, .asAC2 a:hover{ color: #0d7a70 !important; }
+.asC5, .asAC5 a{ color: #0f766e !important; }
+.asDate, .asDate nobr{ color: #0d7a70 !important; }
+
+/* online-now strip */
+.asTopHeader .asTitle{ background: transparent !important; color: #ccfbf1 !important; }
+.asTopHeader .asText2{
+	background: rgba(255,255,255,.12) !important;
+	color: #fff !important;
+	border: 0 !important;
+	border-radius: 6px;
+	padding: 2px 10px !important;
+	font-weight: 700;
+}
+
+/* ================================================================
+   7. BUTTONS
+   ================================================================ */
+.button, .buttonOut, .buttonOver, .buttonDown,
+input[type="submit"], input[type="button"]{
+	display: inline-block;
+	border: 0 !important;
+	border-radius: 10px !important;
+	background: linear-gradient(180deg, #14b8a6, #0f766e) !important;
+	color: #fff !important;
+	padding: 9px 20px !important;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+	box-shadow: 0 3px 10px rgba(15,118,110,.3);
+	transition: transform .12s, box-shadow .12s, filter .12s;
+	text-shadow: none !important;
+	min-height: 38px;
+}
+.button:hover, .buttonOut:hover, .buttonOver:hover,
+input[type="submit"]:hover, input[type="button"]:hover{
+	filter: brightness(1.08);
+	transform: translateY(-1px);
+	box-shadow: 0 6px 16px rgba(15,118,110,.35);
+}
+.button:active{ transform: translateY(0); }
+
+.tabnav a, .svcbar a{
+	background: #e6f7f4 !important;
+	color: #0f766e !important;
+	border: 1px solid #cfece7 !important;
+	border-radius: 8px 8px 0 0;
+	font-weight: 600;
+}
+.tabnav .selected a, .svcbar .selected a{
 	background: #0f766e !important;
 	color: #fff !important;
 }
-.asError,
-.asErrorB,
-.asErrorDot{
-	background: #b91c1c !important;
-	color: #fff !important;
-}
-.asMainFooter{
-	background: #134e4a !important;
-	color: #ccfbf1 !important;
-}
-.asFoText1,
-.asFoText2,
-.asFoCount{
-	color: #ccfbf1 !important;
-}
-.asTextFooter{
-	color: #5eead4 !important;
-}
-/* Links */
-a, .asAC2 a, .asAC2 a:hover{
-	color: #0f766e;
-}
-.asAC1 a, .asAC1 a:hover{
-	color: #fff;
-}
 
-/* ------------------------------------------------------------------ */
-/* Footer                                                              */
-/* ------------------------------------------------------------------ */
-.asMainFooter,
-.asMainFooter table{
-	width: 100%;
-}
-.asFoText1,
-.asFoText2{
-	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif !important;
-}
-.asFoCount{
-	font-family: 'Cairo', 'Tajawal', Tahoma, sans-serif !important;
+/* ================================================================
+   8. LANGUAGE SWITCHER (also used in toolsbar)
+   ================================================================ */
+.lang-panel .lang-btn{
+	display: inline-block;
+	min-width: 30px;
+	padding: 4px 10px;
+	margin: 2px;
+	border-radius: 6px;
+	background: rgba(255,255,255,.14);
+	color: #eafffb;
+	text-decoration: none;
 	font-weight: 700;
-	color: #5eead4 !important;
+	font-size: 12px;
+	text-align: center;
+}
+.lang-panel .lang-btn.current,
+.lang-panel .lang-btn:hover{
+	background: #fff !important;
+	color: #0f766e !important;
 }
 
-/* ------------------------------------------------------------------ */
-/* Mobile breakpoints                                                  */
-/* ------------------------------------------------------------------ */
-@media only screen and (max-width: 960px){
-	.headerbar .left,
+/* ================================================================
+   9. FOOTER
+   ================================================================ */
+.asMainFooter{
+	background: #0b3d3a !important;
+	color: #ccfbf1 !important;
+	border: 0 !important;
+	border-radius: 14px 14px 0 0;
+	padding: 20px 16px !important;
+	margin-top: 24px;
+}
+.asMainFooter table{ width: 100%; }
+.asFoText1, .asFoText2{
+	color: #99f0e4 !important;
+	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif !important;
+	font-size: 13px;
+}
+.asFoCount{
+	color: #5eead4 !important;
+	font-weight: 800;
+	font-size: 18px !important;
+	font-family: 'Cairo', 'Tajawal', Tahoma, sans-serif !important;
+}
+.asTextFooter{ color: #5eead4 !important; }
+.asMainFooter a{ color: #5eead4 !important; }
+.asMainFooter a:hover{ color: #fff !important; }
+
+/* ================================================================
+   10. PAGING
+   ================================================================ */
+.pgIn, .pgOut, .pgPrev, .pgNext, .pgFirst, .pgLast{
+	background: #e6f7f4 !important;
+	border: 1px solid #cfece7 !important;
+	border-radius: 8px !important;
+	color: #0f766e !important;
+	width: auto !important;
+	min-width: 32px;
+	height: 32px !important;
+	padding: 4px 10px !important;
+	font-weight: 700;
+	display: inline-block;
+	line-height: 22px;
+	text-align: center;
+	margin: 2px;
+}
+.pgIn{ background: #0f766e !important; color: #fff !important; border-color: #0f766e !important; }
+.pgOut:hover{ background: #14b8a6 !important; color: #fff !important; }
+
+/* ================================================================
+   11. MOBILE — primary breakpoints
+   ================================================================ */
+@media only screen and (max-width: 900px){
+	.headerbar > tbody > tr,
+	.headerbar > tr{
+		flex-direction: column;
+	}
 	.headerbar .right{
-		display: block;
-		width: 100%;
-		border-width: 0;
+		justify-content: center;
+		text-align: center;
+		min-height: 70px;
+		padding: 14px 12px !important;
 	}
-	.headerbar .left div.toolsbar{
-		position: static;
-		padding: 6px;
+	.headerbar .right > div{ font-size: 19px; }
+	.headerbar .right > img{ width: 46px !important; }
+	.headerbar .left{
+		min-width: 0;
+		width: 100% !important;
+		border-right: 0 !important;
+		border-top: 1px solid rgba(255,255,255,.12) !important;
 	}
-	.headerbar .left div.toolsbar .searchInput{
-		width: 70%;
-	}
-	.headerbar .right > img{
-		width: 56px;
-		margin: 0 6px;
-	}
-	.headerbar .right > div{
-		font-size: 17px;
-	}
-	/* login bar wraps */
+	.headerbar .left div.toolsbar{ padding: 10px !important; }
+
+	/* login strip stacks */
 	.login-panel{
 		display: inline-block;
-		padding: 4px 6px !important;
+		padding: 5px 6px !important;
 	}
-	.login-panel input.input{
-		width: 90px !important;
+	.login-panel input.input{ width: 96px !important; }
+
+	/* menu becomes wrap-friendly chips */
+	.as-sub-menu > ul{ justify-content: center; }
+	.as-sub-menu > ul > li > a{
+		padding: 10px 11px;
+		font-size: 13px;
+		border-radius: 8px;
+		margin: 2px 0;
+	}
+	.as-main-menu{ padding: 4px 6px; }
+
+	/* dropdowns: full width under item */
+	.as-sub-menu ul ul{
+		width: min(280px, 86vw) !important;
+		right: 0 !important;
+		left: auto;
+	}
+	.as-sub-menu ul ul ul{
+		top: 0 !important;
+		right: 100% !important;
+		left: auto;
 	}
 }
 
-@media only screen and (max-width: 768px){
-	body{
-		font-size: 13.5px;
+@media only screen and (max-width: 640px){
+	body{ font-size: 14px; }
+
+	/* stats strip wraps */
+	.asTopHeader .asTitle,
+	.asTopHeader .asText2{
+		display: inline-block;
+		margin: 2px;
 	}
 
-	.as-sub-menu ul li{
-		float: none;
-		display: block;
-		width: 100%;
-	}
-	.as-sub-menu ul li > a{
-		display: block;
-		padding: 10px 12px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-	}
-	.as-sub-menu ul ul,
-	.as-sub-menu ul ul ul{
-		position: static;
-		width: 100%;
-		background: #115e59;
-		display: none;
-	}
-	.as-sub-menu ul li:hover > ul,
-	.as-sub-menu ul li.open > ul{
-		display: block;
-	}
-
-	/* Content tables: horizontal scroll instead of breaking layout */
-	table[width="100%"],
+	/* forum tables → stacked cards */
 	.asBody > table,
-	.asTopHeader + table{
+	.asBody > table tbody,
+	.asBody > table tr,
+	.asBody > table td{
 		display: block;
-		overflow-x: auto;
-		-webkit-overflow-scrolling: touch;
+		width: 100% !important;
 	}
+	.asBody > table tr{
+		border-bottom: 6px solid #f0f7f6;
+		padding: 4px 0;
+	}
+	.asBody > table td{
+		border-bottom: 0 !important;
+		padding: 6px 12px !important;
+		text-align: right !important;
+	}
+	html[dir="ltr"] .asBody > table td{ text-align: left !important; }
+	/* hide empty spacer cells (width=1%) often used in legacy tables */
+	.asBody > table td:empty{ display: none; }
 
-	/* Footer columns stack */
 	.asMainFooter td[width="40%"],
 	.asMainFooter td[width="2%"],
 	.asMainFooter td{
 		display: block;
 		width: 100% !important;
+		text-align: center !important;
+		padding: 6px 4px !important;
+	}
+	.asMainFooter td[width="2%"] img{ display: none; }
+	.asMainFooter .asFoCount{ display: inline-block; margin: 4px; }
+
+	.button, .buttonOut, input[type="submit"]{
+		width: 100%;
 		text-align: center;
-		padding: 6px 4px;
+		padding: 12px 16px !important;
 	}
-	.asMainFooter td[width="2%"] img,
-	.asMainFooter > table > tbody > tr > td > img{
-		display: none;
-	}
+	textarea{ width: 100%; min-height: 130px; }
 
-	.asMainFooter .asFoCount{
-		display: inline-block;
-		margin: 2px;
-		font-size: 16px;
-	}
-
-	.buttonOut,
-	.buttonOver,
-	.buttonDown,
-	input[type="submit"],
-	.button{
-		min-height: 36px;
-		padding: 8px 16px;
-		font-size: 14px;
-	}
-
-	/* Forum list rows */
-	.asFixed, .asFixedB,
-	.asFirst, .asFirstB{
-		word-wrap: break-word;
-	}
-}
-
-@media only screen and (max-width: 480px){
-	body{
-		font-size: 13px;
-	}
-	.headerbar .right > div{
-		font-size: 15px;
-	}
-	.headerbar .right > img{
-		width: 44px;
-	}
-	.headerbar .left img.left-img{
-		max-width: 100%;
-	}
-	.asMessage,
-	.asNormal,
-	.asFixed,
-	.asFirst{
+	.asMessage, .asNormal, .asFixed, .asFirst, .asBody{
 		word-wrap: break-word;
 		overflow-wrap: break-word;
 	}
-	textarea{
-		width: 100%;
-		min-height: 120px;
-	}
-	/* tighter toolsbar */
-	.styles-panel td,
-	.font-panel td,
-	.lang-panel{
-		padding: 2px 4px !important;
-	}
-	.searchInput{
-		width: 100% !important;
+	.asBody{ padding: 12px 10px !important; }
+	.asHeader, .asTopHeader{ padding: 10px 12px !important; font-size: 14px; }
+
+	/* hide tiny legacy color/font pickers on small phones to reduce clutter —
+	   language + search stay visible */
+	.styles-panel,
+	.font-panel{ display: none !important; }
+}
+
+@media only screen and (max-width: 400px){
+	.headerbar .right > div{ font-size: 16px; }
+	.headerbar .right > img{ width: 40px !important; }
+	.as-sub-menu > ul > li > a{ padding: 9px 8px; font-size: 12.5px; }
+	.login-panel input.input{ width: 80px !important; font-size: 13px; }
+}
+
+/* ================================================================
+   12. DESKTOP ENHANCEMENTS
+   ================================================================ */
+@media only screen and (min-width: 901px){
+	.headerbar .left{ min-width: 320px; }
+	.as-sub-menu > ul > li > a{ padding: 13px 18px; font-size: 14.5px; }
+	/* wide content breathing room */
+	.asBody{ padding: 18px 22px !important; }
+}
+
+/* hover lift on forum rows (desktop) */
+@media (hover: hover){
+	.asBody table tbody tr:hover td{
+		background: rgba(13,148,136,.06);
 	}
 }
 
-/* ------------------------------------------------------------------ */
-/* Polish (all sizes)                                                  */
-/* ------------------------------------------------------------------ */
-a{
-	transition: color 0.15s ease;
-}
-.asHeader,
-.asTopHeader,
-.asTopHeader2{
-	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
-	font-weight: 700;
-}
-.asTitle{
-	font-family: 'Cairo', 'Tajawal', 'Droid Arabic Kufi', Tahoma, sans-serif;
-}
-/* subtle card radius on main bodies */
-.asBody{
-	border-radius: 0 0 4px 4px;
-}
-
+/* ================================================================
+   13. MOTION / POLISH
+   ================================================================ */
 @media (prefers-reduced-motion: reduce){
-	*,
-	*::before,
-	*::after{
-		animation-duration: 0.01ms !important;
-		transition-duration: 0.01ms !important;
+	*, *::before, *::after{
+		animation-duration: .01ms !important;
+		transition-duration: .01ms !important;
 	}
 }
 
-/* French (LTR) tweaks */
-html[dir="ltr"] body{
-	text-align: left;
+/* French LTR */
+html[dir="ltr"] body{ text-align: left; }
+html[dir="ltr"] .headerbar .right{ text-align: left; }
+html[dir="ltr"] .as-sub-menu ul ul .menu-item a{ text-align: left; }
+
+/* utility: keep focus visible for a11y */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible{
+	outline: 3px solid #14b8a6;
+	outline-offset: 2px;
 }
-html[dir="ltr"] .headerbar .right{
-	text-align: left;
+
+/* ================================================================
+   14. HARD OVERRIDES vs legacy blue/globals (fixed sizes → fluid)
+   ================================================================ */
+.headerbar .right,
+.headerbar .left,
+.headerbar .ex,
+.headerbar .center{
+	height: auto !important;
+	min-height: 0 !important;
+	max-height: none !important;
+}
+.headerbar .left img.left-img{
+	height: auto !important;
+	max-height: 84px;
+	object-fit: contain;
+}
+.headerbar .left div.left-div{
+	height: auto !important;
+	min-height: 0 !important;
+	overflow: visible !important;
+}
+/* kill legacy 1px black frame around header pieces */
+.headerbar td{
+	border-color: transparent !important;
+}
+/* top strip above logo (icons / login row) — keep compact */
+table:first-of-type > tbody > tr > td.header-bg{
+	padding: 0 !important;
+}
+/* main content wrapper breathing room */
+body > table[width="100%"]{
+	margin: 0 auto;
+}
+/* ensure no horizontal scroll from wide legacy tables */
+.asBody, .asTopHeader, .asHeader, .asMainFooter{
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
 }
