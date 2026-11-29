@@ -379,7 +379,7 @@ elseif( $_step == 'logininfo' ){
         </tr>
         <tr>
 			<td class="asFixedB dm-p5">عنوان المنتدى</td>
-			<td class="asNormalB dm-p5"><input type="text" style="width:300px;" class="in_site_address" placeholder="www.lelav.com" dir="ltr"></td>
+			<td class="asNormalB dm-p5"><input type="text" style="width:300px;" class="in_site_address" placeholder="med-forum.onrender.com" dir="ltr"><br><span style="color:#8ab4f8;font-size:12px;">بدون http:// أو مسار — مثال: med-forum.onrender.com</span></td>
         </tr>
         <tr>
 			<td class="asFixedB dm-p5">بريد المنتدى</td>

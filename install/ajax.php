@@ -216,6 +216,10 @@ elseif( $_type == 'setting_up' ){
 
                 $forum_title = isset($_POST['forum_title']) ? trim($_POST['forum_title']) : '';
                 $site_address = isset($_POST['site_address']) ? trim($_POST['site_address']) : '';
+                // Accept full URLs too: strip scheme, path, query, trailing slash
+                $site_address = preg_replace('#^[a-z]+://#i', '', $site_address);
+                $site_address = preg_replace('#[/\\\\?#].*$#', '', $site_address);
+                $site_address = strtolower(rtrim($site_address, '.'));
                 $forum_email = isset($_POST['forum_email']) ? trim($_POST['forum_email']) : '';
                 $username = isset($_POST['username']) ? trim($_POST['username']) : '';
                 $password1 = isset($_POST['password1']) ? trim($_POST['password1']) : '';
