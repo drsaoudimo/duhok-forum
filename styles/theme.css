@@ -967,3 +967,67 @@ table:first-of-type > tbody > tr > td.header-bg{ padding: 0 !important; }
 .as-sub-menu ul ul ul{
 	background-image: none !important;
 }
+
+/* ================================================================
+   16. “حذف كوكيز” cell (asTHLink) — small text link, not a dark slab
+   ================================================================ */
+.asTHLink, .asTHLinkOver{
+	background: transparent !important;
+	border: 0 !important;
+	color: var(--gold-soft) !important;
+	cursor: pointer;
+	text-align: center;
+	padding: 4px 10px !important;
+	font-size: var(--fs-small) !important;
+	font-weight: 600;
+	white-space: nowrap;
+	width: 1%;
+	vertical-align: middle;
+	height: auto !important;
+	line-height: 1.618;
+}
+.asTHLink a:link, .asTHLink a:visited, .asTHLink a:active,
+.asTHLinkOver a:link, .asTHLinkOver a:visited, .asTHLinkOver a:active,
+.asTHLink a:hover, .asTHLinkOver a:hover{
+	color: var(--gold-soft) !important;
+	font-size: var(--fs-small) !important;
+	text-decoration: none;
+	border-bottom: 1px dotted rgba(232,220,196,.5);
+}
+.asTHLink a:hover, .asTHLinkOver a:hover{
+	color: #fff !important;
+	border-bottom-color: #fff;
+}
+/* stats table: never stretch cells into tall slabs */
+.asTopHeader table,
+.asTopHeader table tr,
+.asTopHeader table td,
+.asTopHeader table th{
+	height: auto !important;
+	max-height: none !important;
+	vertical-align: middle;
+}
+.asTopHeader table th,
+.asTopHeader table td{
+	display: table-cell !important;   /* override stacked-card rule on inner table */
+}
+@media only screen and (max-width: 640px){
+	.asTopHeader table,
+	.asTopHeader table tbody,
+	.asTopHeader table tr{
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 4px 6px;
+		width: 100%;
+	}
+	.asTopHeader table td,
+	.asTopHeader table th{
+		display: inline-block !important;
+		width: auto !important;
+		border: 0 !important;
+		padding: 3px 6px !important;
+	}
+	.asTopHeader table td[width="100%"]{ display: none !important; }
+}
