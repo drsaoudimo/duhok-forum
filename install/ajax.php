@@ -2,6 +2,11 @@
 
 const _df_script = 'ajax.php';
 
+@set_time_limit(300);
+@ini_set('display_errors', '0');
+@ini_set('log_errors', '1');
+ob_start();
+
 $_type = isset($_GET['type']) ? $_GET['type'] : '';
 
 $json = [ 'status' => '' ];
@@ -60,6 +65,19 @@ function df_install_save_local_config( $db ){
     return $ok !== false;
 }
 
+function df_install_fetch_id( $stmt ){
+    if( $stmt === false || $stmt === true || $stmt === null ){
+        return 0;
+    }
+    try{
+        $row = $stmt->fetch(PDO::FETCH_NUM);
+        return $row ? intval($row[0]) : 0;
+    }
+    catch( Throwable $e ){
+        return 0;
+    }
+}
+
 function df_install_pdo( $db ){
     $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
     if( $isPg ){
@@ -105,9 +123,22 @@ if( $_type == 'dbcheck_connection' ){
         $json['status'] = 'ملف config.php غير صالح.';
     }
 
-    echo json_encode($json, JSON_UNESCAPED_UNICODE);
+    if( ob_get_level() > 0 ){ @ob_end_clean(); }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($json, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 elseif( $_type == 'setting_up' ){
+    register_shutdown_function(function(){
+        $err = error_get_last();
+        if( $err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) ){
+            while( ob_get_level() > 0 ){ @ob_end_clean(); }
+            if( !headers_sent() ){
+                header('Content-Type: application/json; charset=utf-8');
+            }
+            $msg = 'خطأ فادح أثناء التثبيت: ' . $err['message'] . ' (line ' . $err['line'] . ')';
+            echo json_encode(['status' => $msg, 'sql_error' => $err['message']], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        }
+    });
     require_once '../includes/config.php';
 
     if(
@@ -294,8 +325,7 @@ elseif( $_type == 'setting_up' ){
                                 'keycode' => "",
                                 'code' => $code
                             ]);
-                            $admin_id = mysql_execute("SELECT LAST_INSERT_ID()")->fetch(PDO::FETCH_NUM);
-                            $admin_id = intval($admin_id[0]);
+                            $admin_id = df_install_fetch_id(mysql_execute("SELECT LAST_INSERT_ID()"));
                             if( $admin_id == 0 ){
                                 $json['status'] = 'لم يتم ادراج معلومات المدير، رجاءً حاول مرة اخرى';
                             }
@@ -611,15 +641,13 @@ elseif( $_type == 'setting_up' ){
                                 $sql = "INSERT INTO {$db['prefix']}category (subject, sort, monitor, archive, level, status, hidden, hidemonhome, hidemoninfo, hidemonprofile, submonitor) VALUES
                                 ('فئة تجريبية', 0, 0, 0, 0, 1, 0, 0, 0, 0, 0)";
                                 mysql_execute($sql);
-                                $cat_id = mysql_execute("SELECT LAST_INSERT_ID()")->fetch(PDO::FETCH_NUM);
-                                $cat_id = intval($cat_id[0]);
+                                $cat_id = df_install_fetch_id(mysql_execute("SELECT LAST_INSERT_ID()"));
 
                                 // adding test forum
                                 $sql = "INSERT INTO {$db['prefix']}forum (catid, subject, description, logo, sort, level, topics, posts, lpauthor, lpdate, status, hidden, sex, archive, hidemodhome, hidemodforum, topic_show, topic_appearance, moderateurl) VALUES
                                 ({$cat_id}, 'منتدى تجريبي', 'هذا المنتدى هو تجربة نسخة منتديات', 'images/icons/errorlogo.gif', 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0)";
                                 mysql_execute($sql);
-                                $forum_id = mysql_execute("SELECT LAST_INSERT_ID()")->fetch(PDO::FETCH_NUM);
-                                $forum_id = intval($forum_id[0]);
+                                $forum_id = df_install_fetch_id(mysql_execute("SELECT LAST_INSERT_ID()"));
                                 mysql_execute("INSERT INTO {$db['prefix']}forumflag ( id, catid, pmlists ) VALUES ( {$forum_id},{$cat_id}, '' )");
 
                                 $json['status'] = 'success';
@@ -640,7 +668,9 @@ elseif( $_type == 'setting_up' ){
         $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php';
     }
 
-    echo json_encode($json);
+    if( ob_get_level() > 0 ){ @ob_end_clean(); }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($json, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 
 
