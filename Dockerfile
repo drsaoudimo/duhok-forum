@@ -3,23 +3,33 @@
 FROM php:8.2-apache
 
 # System deps + PHP extensions (pgsql for Render Postgres, curl for OpenRouter AI)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Notes:
+#  - libonig-dev is required by mbstring
+#  - libjpeg62-turbo-dev replaces the old libjpeg-dev name on Debian Bookworm
+#  - pdo ships with the official image; only pdo_pgsql/pgsql are added here
+RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
         libpq-dev \
         libcurl4-openssl-dev \
         libpng-dev \
-        libjpeg-dev \
+        libjpeg62-turbo-dev \
         libfreetype6-dev \
+        libonig-dev \
         unzip \
-    && docker-php-ext-configure gd --with-jpeg --with-freetype \
-    && docker-php-ext-install -j$(nproc) \
-        pdo \
+        ca-certificates \
+    ; \
+    docker-php-ext-configure gd --with-jpeg --with-freetype; \
+    docker-php-ext-install -j"$(nproc)" \
         pdo_pgsql \
         pgsql \
         gd \
         mbstring \
         opcache \
-    && a2enmod rewrite headers \
-    && rm -rf /var/lib/apt/lists/*
+    ; \
+    a2enmod rewrite headers; \
+    rm -rf /var/lib/apt/lists/*
 
 # PHP production settings tuned for the forum
 RUN { \
