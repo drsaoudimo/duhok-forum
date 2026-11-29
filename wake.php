@@ -1,12 +1,10 @@
 <?php
 /**
- * Duhok Forum - database wake / health check
+ * Duhok Forum - database wake / latency diagnostic
  *
- * Open https://YOUR-SITE/wake.php in the browser (or ping it from an
- * external monitor) when the cloud database is hibernated (LayerBase etc.).
- * A successful TCP connection wakes the database automatically.
- *
- * Returns JSON: {"status":"ok"|"down","driver":"pgsql","attempts":N,"ms":M}
+ * Open https://YOUR-SITE/wake.php in the browser to wake a hibernated
+ * cloud database AND measure separate TCP+TLS connect time vs single-query
+ * network round-trip time (ping_ms).
  */
 
 const _df_script = 'wake';
@@ -15,7 +13,7 @@ define('_df_path', dirname(__FILE__) . '/');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-@set_time_limit(60);
+@set_time_limit(45);
 
 $start = microtime(true);
 $attempts = 0;
@@ -31,7 +29,7 @@ try{
 	$isPg = in_array($driver, ['pgsql', 'postgresql', 'postgres'], true);
 
 	if( $isPg ){
-		$dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}";
+		$dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']};connect_timeout=6";
 		if( !empty($db['sslmode']) ){
 			$dsn .= ";sslmode={$db['sslmode']}";
 		}
@@ -40,23 +38,30 @@ try{
 		$dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
 	}
 
-	// Hibernated DBs wake on connect — retry briefly like the forum does.
-	foreach( [0, 2, 4] as $wait ){
+	foreach( [0, 1, 2] as $wait ){
 		if( $wait > 0 ){ sleep($wait); }
 		$attempts++;
 		try{
+			$tConn = microtime(true);
 			$pdo = new PDO($dsn, $db['user'], $db['pass'], [
 				PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-				PDO::ATTR_TIMEOUT => 10,
+				PDO::ATTR_EMULATE_PREPARES => true,
+				PDO::ATTR_TIMEOUT => 6,
 			]);
-			// cheap round-trip
+			$connectMs = (int)round((microtime(true) - $tConn) * 1000);
+
+			$tPing = microtime(true);
 			$pdo->query('SELECT 1');
+			$pingMs = (int)round((microtime(true) - $tPing) * 1000);
 			unset($pdo);
+
 			echo json_encode([
 				'status' => 'ok',
 				'driver' => $isPg ? 'pgsql' : 'mysql',
 				'host' => $db['host'],
 				'attempts' => $attempts,
+				'connect_ms' => $connectMs,
+				'ping_ms' => $pingMs,
 				'ms' => (int)round((microtime(true) - $start) * 1000),
 				'message' => 'Database is awake.',
 			], JSON_UNESCAPED_UNICODE);
@@ -65,6 +70,12 @@ try{
 		catch( Throwable $e ){
 			$last = $e->getMessage();
 			error_log('[duhok-forum] wake.php attempt ' . $attempts . ': ' . $last);
+			if( stripos($last, 'password authentication failed') !== false
+				|| stripos($last, 'SQLSTATE[28P01]') !== false
+				|| stripos($last, 'SQLSTATE[28000]') !== false
+				|| stripos($last, 'Access denied') !== false ){
+				break;
+			}
 		}
 	}
 
@@ -75,8 +86,7 @@ try{
 		'host' => $db['host'],
 		'attempts' => $attempts,
 		'ms' => (int)round((microtime(true) - $start) * 1000),
-		'message' => 'Database did not respond. It may be stopped at the provider — press Wake in LayerBase, then retry.',
-		// keep it operator-facing, not a full stack trace
+		'message' => 'Database did not respond or rejected credentials.',
 		'error' => mb_substr($last, 0, 300),
 	], JSON_UNESCAPED_UNICODE);
 }

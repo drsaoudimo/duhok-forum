@@ -15,6 +15,15 @@ const _df_script = "errorpages";
 const _df_filename = "errorpages.php";
 define('_df_path', dirname(__FILE__)."/");
 
+// Fast-path: never open a DB connection or lock the PHP session for missing static assets
+$_errUri = isset($_SERVER['REQUEST_URI']) ? parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
+if( is_string($_errUri) && preg_match('/\.(?:png|gif|jpe?g|webp|svg|ico|css|js|woff2?|ttf|eot|map)$/i', $_errUri) ){
+	$code = isset($_GET['e']) ? intval($_GET['e']) : 404;
+	http_response_code($code >= 400 && $code < 600 ? $code : 404);
+	header('Cache-Control: public, max-age=300');
+	exit;
+}
+
 require_once _df_path."globals.php";
 
 $e = intval($_GET['e']);

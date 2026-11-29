@@ -102,7 +102,9 @@ function cmpsort($a,$b){
 	return 0;
 }
 
-session_start();
+if( session_status() === PHP_SESSION_NONE ){
+	session_start();
+}
 
 // define Datetime vars
 $datetime_obj = new DateTime('NOW');
@@ -168,9 +170,15 @@ define('l', isset($_GET['l']) ? (int)trim($_GET['l']) : 0);
 define('s', isset($_GET['s']) ? (int)trim($_GET['s']) : 0);
 
 /************* Config ****************/
-$sql=$mysql->query("SELECT variable,value FROM ".prefix."config WHERE type = 1", __FILE__, __LINE__);
+foreach( ['ai_last_topic_time', 'ai_last_reply_time', 'ai_gen_lock', 'ai_last_fail_time', 'ai_userid', 'ai_model', 'ai_free_models_time'] as $_aiKey ){
+	$mysql->configCache[$_aiKey] = null;
+}
+$sql=$mysql->query("SELECT variable,value,type FROM ".prefix."config WHERE type = 1 OR variable IN ('ai_last_topic_time','ai_last_reply_time','ai_gen_lock','ai_last_fail_time','ai_userid','ai_model','ai_free_models_time')", __FILE__, __LINE__);
 while($rs=$mysql->fetchAssoc($sql)){
-	define($rs['variable'],$rs['value']);
+	$mysql->configCache[$rs['variable']] = $rs['value'];
+	if( intval($rs['type']) === 1 && !defined($rs['variable']) ){
+		define($rs['variable'],$rs['value']);
+	}
 }
 
 /************* Check login and logout users ****************/

@@ -108,14 +108,22 @@ class DFOutput{
 		else{
 			$f = (_df_script == 'topics') ? intval($this->DF->catch['_this_forum']) : 0;
 		}
+		$doGc = !isset($_SESSION['_df_online_gc']) || (time - intval($_SESSION['_df_online_gc'])) >= 60;
+		if( $doGc ){
+			$_SESSION['_df_online_gc'] = time;
+		}
 		if( ulv > 0 ){
 			$url = basename( str_replace("'", "", self) );
 			$this->mysql->query("REPLACE INTO ".prefix."useronline(ip, userid, level, forumid, hidebrowse, url, date) VALUES({$longip}, ".uid.", ".ulv.", {$f}, ".uhidebrowse.", '{$url}', ".time.")", __FILE__, __LINE__);
-			$this->mysql->delete("useronline WHERE date < ".(time - 3600)."", __FILE__, __LINE__);
+			if( $doGc ){
+				$this->mysql->delete("useronline WHERE date < ".(time - 3600)."", __FILE__, __LINE__);
+			}
 		}
 		else{
 			$this->mysql->query("REPLACE INTO ".prefix."visitors(ip, forumid, date) VALUES('{$longip}', {$f}, ".time.")", __FILE__, __LINE__);
-			$this->mysql->delete("visitors WHERE date < ".(time - 3600)."", __FILE__, __LINE__);
+			if( $doGc ){
+				$this->mysql->delete("visitors WHERE date < ".(time - 3600)."", __FILE__, __LINE__);
+			}
 		}
 	}
 	function setForumBrowse($f=f){

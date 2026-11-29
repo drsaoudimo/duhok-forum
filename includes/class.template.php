@@ -552,12 +552,10 @@ class Template{
 								<td width=\"2%\" align=\"center\"><img src=\"styles/globals/footersep.png\" border=\"0\"></td>
 								<td>
 								<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">";
-									$rs=$this->mysql->queryRow("SELECT id FROM ".prefix."user ORDER BY id DESC LIMIT 1", __FILE__, __LINE__);
+									$rs=$this->mysql->queryRow("SELECT (SELECT id FROM ".prefix."user ORDER BY id DESC LIMIT 1), (SELECT id FROM ".prefix."topic ORDER BY id DESC LIMIT 1), (SELECT id FROM ".prefix."post ORDER BY id DESC LIMIT 1)", __FILE__, __LINE__);
 									$allUsers=number_format(is_array($rs) ? intval($rs[0]) : 0);
-									$rs=$this->mysql->queryRow("SELECT id FROM ".prefix."topic ORDER BY id DESC LIMIT 1", __FILE__, __LINE__);
-									$allTopics=number_format(is_array($rs) ? intval($rs[0]) : 0);
-									$rs=$this->mysql->queryRow("SELECT id FROM ".prefix."post ORDER BY id DESC LIMIT 1", __FILE__, __LINE__);
-									$allPosts=number_format(is_array($rs) ? intval($rs[0]) : 0);
+									$allTopics=number_format(is_array($rs) ? intval($rs[1]) : 0);
+									$allPosts=number_format(is_array($rs) ? intval($rs[2]) : 0);
 									$code.="
 									<tr>
 										<td class=\"asFoCount\"><nobr>{$allUsers}</nobr></td><td class=\"asCSilverLight asFoText2\"><nobr>" . df_lang('footer_members') . "</nobr></td>
@@ -851,10 +849,21 @@ class Template{
 	}
 	function forumModerators($f=f,$limit=3){
 		global $mysql, $Template;
-		$sql=$mysql->query("SELECT m.userid,u.name FROM ".prefix."moderator AS m INNER JOIN ".prefix."user AS u ON(u.id = m.userid) WHERE m.forumid = $f", __FILE__, __LINE__);
+		if( !isset($this->DF->catch['allForumModerators']) ){
+			$this->DF->catch['allForumModerators'] = [];
+			$sqlAll = $mysql->query("SELECT m.forumid, m.userid, u.name FROM ".prefix."moderator AS m INNER JOIN ".prefix."user AS u ON(u.id = m.userid)", __FILE__, __LINE__);
+			while( $row = $mysql->fetchRow($sqlAll) ){
+				$fidKey = intval($row[0]);
+				if( !isset($this->DF->catch['allForumModerators'][$fidKey]) ){
+					$this->DF->catch['allForumModerators'][$fidKey] = [];
+				}
+				$this->DF->catch['allForumModerators'][$fidKey][] = [$row[1], $row[2]];
+			}
+		}
+		$mods = isset($this->DF->catch['allForumModerators'][intval($f)]) ? $this->DF->catch['allForumModerators'][intval($f)] : [];
 		$text="";
 		$x=0;
-		while($rs=$mysql->fetchRow($sql)){
+		foreach($mods as $rs){
 			$text.=($x == 1||$x == 2?"&nbsp;+&nbsp;":"").$Template->userNormalLink($rs[0],$rs[1]);
 			$x++;
 			if($x == $limit){
@@ -1361,6 +1370,9 @@ class Template{
 				$setId = ulv > 0 ? " id=\"u{$uid}\"" : "";
 				$user_name = "<a{$setId} href=\"profile.php?u={$uid}\"{$title}>{$user_name}</a>";
 			}
+			if( $catch && empty($title) && !$notlink ){
+				$this->DF->catch['userColorLink'][$uid] = $user_name;
+			}
 			return $user_name;
 		}
 	}	
@@ -1370,6 +1382,7 @@ class Template{
 		}
 		else{
 			$name = (!empty($uname)) ? $uname : $this->mysql->get('user', 'name', $uid);
+			$this->DF->catch['userNormalLink'][$uid] = $name;
 		}
 		if(!empty($color)){
 			$name = "<font color=\"{$color}\">{$name}</font>";

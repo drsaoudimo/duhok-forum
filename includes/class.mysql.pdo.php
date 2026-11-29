@@ -29,6 +29,7 @@ class MySQL extends DBOld{
 	var $user = '';
 	var $pass = '';
 	var $sslmode = '';
+	var $configCache = [];
 	function __construct( $DF ){
 		try{
 			if( is_object($DF) ){
@@ -65,7 +66,7 @@ class MySQL extends DBOld{
 	 */
 	function build_dsn(){
 		if( $this->driver === 'pgsql' ){
-			$dsn = "pgsql:host={$this->host};port={$this->port};dbname={$this->name}";
+			$dsn = "pgsql:host={$this->host};port={$this->port};dbname={$this->name};connect_timeout=6";
 			if( !empty($this->sslmode) ){
 				$dsn .= ";sslmode={$this->sslmode}";
 			}
@@ -87,9 +88,14 @@ class MySQL extends DBOld{
 		}
 		$title = 'الموقع تحت الصيانة';
 		$msg = 'قاعدة البيانات تستيقظ الآن، يرجى الانتظار قليلاً ثم إعادة تحميل الصفحة تلقائياً.';
+		if( intval($attempts) < 0 ){
+			$msg = 'تعذّر الاتصال بقاعدة بيانات. تحقق من إعدادات `DB_*` في Render ثم أعد تحميل الصفحة.';
+		}
 		if( function_exists('df_lang_code') && df_lang_code() === 'fr' ){
 			$title = 'Site en maintenance';
-			$msg = 'La base de données est en cours de réveil. Veuillez patienter — la page se rechargera automatiquement.';
+			$msg = intval($attempts) < 0
+				? 'Connexion à la base de données impossible. Vérifiez les variables DB_* sur Render, puis rechargez.'
+				: 'La base de données est en cours de réveil. Veuillez patienter — la page se rechargera automatiquement.';
 		}
 		echo '<!DOCTYPE html><html dir="' . (function_exists('df_lang_is_rtl') && df_lang_is_rtl() ? 'rtl' : 'ltr') . '"><head>'
 			. '<meta charset="utf-8">'
@@ -126,53 +132,67 @@ class MySQL extends DBOld{
 	 */
 	function connect(){
 		$dsn = $this->build_dsn();
-		// attempts: 4 tries over ~14s (2+4+8) — enough to wake a sleeping DB
-		$delays = [0, 2, 4, 8];
+		// Wake a sleeping cloud DB quickly — but never sleep on auth failures
+		// (wrong password will not fix itself; sleeping only makes every page slow).
+		$delays = [0, 1, 2];
 		$last_error = '';
-		@set_time_limit(60);
+		@set_time_limit(30);
+		$auth_failed = false;
 		foreach( $delays as $i => $wait ){
 			if( $wait > 0 ){
 				sleep($wait);
 			}
 			try{
-				$this->conn = new PDO( $dsn, $this->user, $this->pass );
+				// Attempt 0 reuses persistent TCP+TLS socket across Apache requests (saves ~300-600ms SSL handshake).
+				// Retry attempts open a fresh socket in case an idle cloud pooler closed the persistent one.
+				// ATTR_EMULATE_PREPARES=true sends 1 PQexec round-trip instead of 3 (PQprepare+PQexecPrepared+DEALLOCATE)
+				// and stays 100% compatible with PgBouncer transaction poolers (-pooler endpoints).
+				$opts = [
+					PDO::ATTR_TIMEOUT => 6,
+					PDO::ATTR_PERSISTENT => ($i === 0),
+					PDO::ATTR_EMULATE_PREPARES => true,
+					PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+					PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+				];
+				$this->conn = new PDO( $dsn, $this->user, $this->pass, $opts );
+				if( $this->driver === 'pgsql' ){
+					// Also acts as a liveness check on reused persistent connections.
+					$this->conn->exec("SET standard_conforming_strings = off");
+				}
+				else{
+					$this->conn->exec("SET NAMES 'utf8'");
+				}
 				$last_error = '';
+				$auth_failed = false;
 				break;
 			}
 			catch( PDOException $e ){
 				$last_error = $e->getMessage();
-				// Log the real error for the operator; never show it to visitors.
 				error_log('[duhok-forum] DB connect failed (attempt ' . ($i + 1) . '/' . count($delays) . ', driver=' . $this->driver . '): ' . $last_error);
 				$this->conn = null;
+				// 28P01 = pg password auth failed; 1045 = mysql access denied; 28000 = auth
+				if( stripos($last_error, 'password authentication failed') !== false
+					|| stripos($last_error, 'SQLSTATE[28P01]') !== false
+					|| stripos($last_error, 'SQLSTATE[28000]') !== false
+					|| stripos($last_error, 'Access denied') !== false
+					|| stripos($last_error, '1045') !== false ){
+					$auth_failed = true;
+					break; // do not retry — would only add 3+ seconds to every request
+				}
 			}
 		}
 		if( !$this->conn ){
-			$this->maintenance_page(count($delays));
+			$this->maintenance_page($auth_failed ? -1 : count($delays));
 		}
-		if( $this->driver === 'pgsql' ){
-			// The legacy code escapes strings with addslashes() (MySQL style).
-			// standard_conforming_strings=off makes PostgreSQL honour the
-			// same backslash escapes, keeping every legacy query working.
-			try{
-				$this->conn->query("SET standard_conforming_strings = off");
-			}
-			catch( PDOException $e ){
-			}
-		}
-		else{
-			try{
-				$this->conn->exec("SET NAMES 'utf8'");
-			}
-			catch( PDOException $e ){
-			}
-		}
-		$this->conn->setAttribute( PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC );
-		$this->conn->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION );
 	}
 	function execute( $text, $params = [], $file = '', $line = '', $display_error = true ){
 		$this->set_details( $file, $line, $display_error );
 		try{
-			$sql = $this->conn->prepare($this->translate($text));
+			$translated = $this->translate($text);
+			if( empty($params) ){
+				return $this->conn->query($translated);
+			}
+			$sql = $this->conn->prepare($translated);
 			$sql->execute($params);
 			return $sql;
 		}
@@ -216,13 +236,18 @@ class MySQL extends DBOld{
 		return parent::get_lastid();
 	}
 	function get_config( $keyword ){
+		if( array_key_exists($keyword, $this->configCache) ){
+			return $this->configCache[$keyword];
+		}
 		try{
 			$sql = $this->conn->prepare($this->translate("SELECT value FROM {$this->prefix}config WHERE variable = :keyword"));
 			$sql->execute([
 				'keyword' => $keyword
 			]);
 			$result = $sql->fetch(PDO::FETCH_NUM);
-			return $result[0];
+			$val = is_array($result) ? $result[0] : null;
+			$this->configCache[$keyword] = $val;
+			return $val;
 		}
 		catch( PDOException $e ){
 			$this->error( $e->getMessage(), __FILE__, __LINE__, $this->display_error );
@@ -243,6 +268,7 @@ class MySQL extends DBOld{
 
 			$sql = $this->conn->prepare($this->translate("UPDATE {$this->prefix}config SET value = :text {$status_text} WHERE variable = :keyword"));
 			$sql->execute($params);
+			$this->configCache[$keyword] = $text;
 			return $sql;
 		}
 		catch( PDOException $e ){
@@ -256,6 +282,7 @@ class MySQL extends DBOld{
                 'keyword' => $keyword,
 				'text' => $text
 			]);
+			$this->configCache[$keyword] = $text;
 			return $sql;
 		}
 		catch( PDOException $e ){
@@ -271,7 +298,8 @@ class MySQL extends DBOld{
 		$this->DF->error( 'MySQL Error',  $error, $file, $line, $display_error );
 	}
 	function close(){
-		$this->conn = null;
+		// Keep handle alive until PHP request end (persistent PDO reuses it across requests
+		// and any post-footer tasks can still query safely).
 	}
 }
 

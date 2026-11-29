@@ -356,23 +356,8 @@ foreach($catList as $cid => $c){
 	}
 }
 echo"<div onf=\"".implode("|", $onlineForums)."\"></div>";
-$Template->footer();
-
-// AI: generate a free OpenRouter topic after the page HTML is out
-// (respects cooldown; never breaks the homepage on errors).
 if(isset($DF->AI) && is_object($DF->AI) && $DF->AI->enabled){
-	if(!headers_sent()){
-		@ob_end_flush();
-	}
-	@flush();
-	ignore_user_abort(true);
-	@set_time_limit(70);
-	try{
-		$DF->AI->ensureUser();
-		$DF->AI->postTopic();
-	}
-	catch(Exception $e){
-		// never break the page on AI failures
-	}
+	echo $DF->AI->asyncScriptHtml();
 }
+$Template->footer();
 ?>

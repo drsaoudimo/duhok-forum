@@ -10,7 +10,7 @@ services:
     name: duhok-forum
     runtime: docker
     plan: free
-    healthCheckPath: /
+    healthCheckPath: /healthz.php
     envVars:
       - key: APP_ENV
         value: production

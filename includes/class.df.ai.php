@@ -265,7 +265,75 @@ class DFAI{
 	 */
 	function topicCooldownOk(){
 		$last = intval($this->getCnf('ai_last_topic_time'));
-		return $last === 0 || (time() - $last) >= $this->topicCooldown * 3600;
+		if( $last > 0 && (time() - $last) < $this->topicCooldown * 3600 ){
+			return false;
+		}
+		// 15-minute backoff after failed OpenRouter calls so errors never hammer every request
+		$lastFail = intval($this->getCnf('ai_last_fail_time'));
+		if( $lastFail > 0 && (time() - $lastFail) < 900 ){
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Zero-DB-cost check (uses preloaded configCache) to see if an async
+	 * background call to ai_cron.php should be emitted on this page view.
+	 */
+	function shouldTriggerAsync(){
+		if( !$this->enabled || !$this->topicCooldownOk() ){
+			return false;
+		}
+		$lockTs = intval($this->getCnf('ai_gen_lock'));
+		if( $lockTs > 0 && (time() - $lockTs) < 120 ){
+			return false;
+		}
+		return true;
+	}
+
+	function makeAutoToken($bucketOffset = 0){
+		if( $this->cronSecret === '' ){
+			return '';
+		}
+		$bucket = intval(floor(time() / 300)) + intval($bucketOffset);
+		return hash_hmac('sha256', 'df-ai-auto:' . $bucket, $this->cronSecret);
+	}
+
+	function verifyAutoToken($token){
+		if( $this->cronSecret === '' ){
+			return true;
+		}
+		$token = strval($token);
+		if( $token === '' ){
+			return false;
+		}
+		return hash_equals($this->makeAutoToken(0), $token)
+			|| hash_equals($this->makeAutoToken(-1), $token);
+	}
+
+	/**
+	 * Emit a tiny non-blocking JS fetch after window.load so OpenRouter
+	 * generation NEVER delays page rendering or holds PHP session locks.
+	 */
+	function asyncScriptHtml($forumId = 0, $catId = 0){
+		if( !$this->shouldTriggerAsync() ){
+			return '';
+		}
+		$qs = 'auto=1';
+		if( intval($forumId) > 0 ){
+			$qs .= '&f=' . intval($forumId);
+		}
+		if( intval($catId) > 0 ){
+			$qs .= '&c=' . intval($catId);
+		}
+		$tok = $this->makeAutoToken(0);
+		if( $tok !== '' ){
+			$qs .= '&auto_token=' . rawurlencode($tok);
+		}
+		$url = 'ai_cron.php?' . $qs;
+		return '<script>window.addEventListener("load",function(){if(window.fetch){setTimeout(function(){fetch('
+			. json_encode($url)
+			. ',{method:"POST",credentials:"same-origin",keepalive:true}).catch(function(){});},400);}});</script>';
 	}
 
 	function replyCooldownOk(){
@@ -283,9 +351,16 @@ class DFAI{
 		if(!$this->enabled || !$this->topicCooldownOk()){
 			return 0;
 		}
+		// Short lock (2 min) so parallel homepage hits don't stack OpenRouter calls
+		$lockTs = intval($this->getCnf('ai_gen_lock'));
+		if( $lockTs > 0 && (time() - $lockTs) < 120 ){
+			return 0;
+		}
+		$this->setCnf('ai_gen_lock', strval(time()));
 		$forumid = $this->forumId;
 		$forum = $mysql->queryAssoc("SELECT id, catid, subject FROM {$mysql->prefix}forum WHERE id = " . intval($forumid) . " LIMIT 1");
 		if(!$forum){
+			$this->setCnf('ai_gen_lock', '0');
 			return 0;
 		}
 		$catid = $this->catid > 0 ? $this->catid : intval($forum['catid']);
@@ -293,6 +368,8 @@ class DFAI{
 		$gen = $this->generateTopic(strval($forum['subject']));
 		if(!$gen['ok']){
 			$this->lastError = $gen['error'];
+			$this->setCnf('ai_gen_lock', '0');
+			$this->setCnf('ai_last_fail_time', strval(time()));
 			return 0;
 		}
 
@@ -319,6 +396,7 @@ class DFAI{
 			$tid = intval($row['id']);
 		}
 		if($tid <= 0){
+			$this->setCnf('ai_gen_lock', '0');
 			return 0;
 		}
 
@@ -328,6 +406,8 @@ class DFAI{
 			 VALUES ({$tid}, " . intval($forumid) . ", " . intval($catid) . ", '{$messageEsc}')"
 		);
 
+		$this->setCnf('ai_gen_lock', '0');
+		$this->setCnf('ai_last_fail_time', '0');
 		$this->setCnf('ai_last_topic_time', strval(time()));
 		$this->setCnf('ai_last_topic_id', strval($tid));
 		$this->setCnf('ai_last_model', $gen['model']);
@@ -395,8 +475,8 @@ class DFAI{
 		if(function_exists('curl_init')){
 			$ch = curl_init($url);
 			curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-			curl_setopt($ch, CURLOPT_TIMEOUT, 60);
-			curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
+			curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+			curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 6);
 			curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
 			curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 			if($method === 'POST' && $body !== null){
@@ -420,7 +500,7 @@ class DFAI{
 			'http' => [
 				'method' => $method,
 				'header' => implode("\r\n", $headers),
-				'timeout' => 60,
+				'timeout' => 20,
 				'ignore_errors' => true,
 			],
 		];

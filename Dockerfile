@@ -29,19 +29,24 @@ RUN set -eux; \
         mbstring \
         opcache \
     ; \
-    a2enmod rewrite headers; \
+    a2enmod rewrite headers deflate expires; \
     # Fail the build early if a required PDO driver did not load
     php -r 'foreach (["pdo_mysql","pdo_pgsql","mbstring","gd"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "missing extension: $e\n"); exit(1); } } echo "extensions OK\n";'; \
     rm -rf /var/lib/apt/lists/*
 
-# PHP production settings tuned for the forum
+# PHP production settings + OPcache tuned for Render's small CPU budget
 RUN { \
         echo 'memory_limit = 256M'; \
         echo 'upload_max_filesize = 16M'; \
         echo 'post_max_size = 20M'; \
-        echo 'max_execution_time = 120'; \
+        echo 'max_execution_time = 60'; \
         echo 'date.timezone = Africa/Algiers'; \
         echo 'expose_php = Off'; \
+        echo 'opcache.enable = 1'; \
+        echo 'opcache.memory_consumption = 128'; \
+        echo 'opcache.interned_strings_buffer = 16'; \
+        echo 'opcache.max_accelerated_files = 4000'; \
+        echo 'opcache.revalidate_freq = 60'; \
     } > /usr/local/etc/php/conf.d/duhok-forum.ini
 
 # Document root = repository root (forum scripts live at /var/www/html)
