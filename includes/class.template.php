@@ -97,8 +97,8 @@ class Template{
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/html.css".x."\" />";
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/fonts/style.css".x."\" />";
 		if(_df_script != 'admincp'){
-			$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/".choosed_style."/style.css".x."\" />";
-			$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/".choosed_stylefont.".css".x."\" />";
+			// Legacy color/font schemes (blue/green/red/purple) conflict with theme.css menus — disabled.
+			// Design lives entirely in styles/theme.css.
 		}
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/globals.css".x."\" />";
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/theme.css".x."\" />";
@@ -413,7 +413,7 @@ class Template{
 				<td class=\"left\">
 					<div class=\"left-div\">
 						<div class=\"asTopHeader2 toolsbar\">
-							<table cellpadding=\"2\" cellspacing=\"2\" width=\"240\">
+							<table cellpadding=\"2\" cellspacing=\"2\" width=\"100%\">
 								<tr>
 									<td class=\"asTitle\" align=\"center\" style=\"padding:0\" colspan=\"2\">
 										<table cellpadding=\"0\" cellspacing=\"2\" width=\"100%\">
