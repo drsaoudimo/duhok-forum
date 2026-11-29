@@ -65,6 +65,34 @@ function df_install_save_local_config( $db ){
     return $ok !== false;
 }
 
+function df_install_lock_path(){
+    return __DIR__ . '/../includes/install.lock';
+}
+
+function df_install_write_lock(){
+    @file_put_contents(df_install_lock_path(), date('c') . "\n");
+}
+
+function df_install_is_locked(){
+    return is_file(df_install_lock_path());
+}
+
+/**
+ * True when the forum schema is already present (at least one user row).
+ * Protects against re-running install after a redeploy wipes the lock file.
+ */
+function df_install_db_already_done( $conn, $prefix ){
+    try{
+        $q = 'SELECT COUNT(*) FROM ' . $prefix . 'user';
+        $stmt = $conn->query($q);
+        $n = $stmt ? intval($stmt->fetchColumn()) : 0;
+        return $n > 0;
+    }
+    catch( Throwable $e ){
+        return false; // table missing => not installed yet
+    }
+}
+
 function df_install_fetch_id( $stmt ){
     if( $stmt === false || $stmt === true || $stmt === null ){
         return 0;
@@ -128,6 +156,12 @@ if( $_type == 'dbcheck_connection' ){
     echo json_encode($json, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 elseif( $_type == 'setting_up' ){
+    if( df_install_is_locked() ){
+        while( ob_get_level() > 0 ){ @ob_end_clean(); }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['status' => 'تم التثبيت مسبقاً — المُثبِّت معطّل. اذهب إلى الصفحة الرئيسية للمنتدى.'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
     register_shutdown_function(function(){
         $err = error_get_last();
         if( $err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) ){
@@ -166,6 +200,11 @@ elseif( $_type == 'setting_up' ){
                 if( empty($json['status']) ){
                     $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من البيانات المدخلة';
                 }
+            }
+            elseif( df_install_db_already_done( $conn, $db['prefix'] ) ){
+                // Forum already installed (e.g. lock file lost on Render redeploy)
+                df_install_write_lock();
+                $json['status'] = 'تم التثبيت مسبقاً — المُثبِّت معطّل. اذهب إلى الصفحة الرئيسية للمنتدى.';
             }
             else{
                 $sql_error = "";
@@ -657,6 +696,7 @@ elseif( $_type == 'setting_up' ){
                                 $forum_id = df_install_fetch_id(mysql_execute("SELECT LAST_INSERT_ID()"));
                                 mysql_execute("INSERT INTO {$db['prefix']}forumflag ( id, catid, pmlists ) VALUES ( {$forum_id},{$cat_id}, '' )");
 
+                                df_install_write_lock();
                                 $json['status'] = 'success';
                             }
                         }
