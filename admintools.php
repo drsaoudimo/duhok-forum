@@ -149,8 +149,9 @@ $search=$_POST['search'];
 		$Template->errMsg("لم تقم بكتابة كلمة البحث");
 	}else {
 	 
-    $s=mysql_query("select * from ".prefix."user where name LIKE '%$search%' ")or die(ms_error(__LINE__));
-    $n=mysql_num_rows($s);
+    $search_esc = $mysql->escape($search);
+    $s=$mysql->query("select * from ".prefix."user where name LIKE '%$search_esc%' ", __FILE__, __LINE__)or die(ms_error(__LINE__));
+    $n=$mysql->numRows($s);
 	if ($n <= 0) {
 	$Template->errMsg("لا توجد اي نتائج  لبحثك");
 	}
@@ -159,9 +160,9 @@ $search=$_POST['search'];
 		<tr>
 			<td class="menuOptions" colSpan="2">نتائج بحثك</td>
 		</tr>';
-    for($x=0;$x<$n;++$x){
-	$id=mysql_result($s,$x,"id");
-	$name=mysql_result($s,$x,"name");
+    while( $row = $mysql->fetchAssoc($s) ){
+	$id=$row['id'];
+	$name=$row['name'];
 	print '<table class="border" border="0" cellSpacing="1" cellPadding="2" width="20%" align="center"><tr>
 			<td class="cellText"><a href="profile.php?u='.$id.'">'.$name.'</a></td>
 			</tr></table>

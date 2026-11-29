@@ -159,6 +159,13 @@ if( $type == 'newtopic' ){
 		)", __FILE__, __LINE__);
 		$mysql->update("userflag SET posts = posts + 1, lpdate = '".time."', lpid = '$t', lptype = 'topic' WHERE id = '".uid."'", __FILE__, __LINE__);
 		$mysql->update("forum SET topics = topics + 1, lpauthor = '".uid."', lpdate = '".time."' WHERE id = '$forumid'", __FILE__, __LINE__);
+
+		// AI: when a member shares (creates) a topic, trigger a non-blocking
+		// background AI topic in the same forum after page load (0ms delay).
+		if(isset($DF->AI) && is_object($DF->AI) && $DF->AI->enabled){
+			echo $DF->AI->asyncScriptHtml($forumid, intval($rs['catid']));
+		}
+
 		$otherLinks=array(
 			"topics.php?t=$t","إضغط هنا للرجوع للموضوع",
 			"forums.php?f=$forumid","إضغط هنا للرجوع للمنتدى"

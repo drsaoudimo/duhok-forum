@@ -16,7 +16,9 @@ class Template{
 	var $DF = null;
 	var $mysql;
 	var $DFImage;
+	var $DFOutput = null;
 	var $dir = 'rtl';
+	// set in header() from active language (ar=rtl, fr=ltr)
 	var $checkThisScript = '';
 	var $noAlign = 'right';
 	var $align = 'left';
@@ -78,10 +80,17 @@ class Template{
 		// head tag children
 		$head_rows = "";
 		$head_rows .= "\n<meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\" />";
-		$head_rows .= "\n<meta http-equiv=\"Content-Language\" content=\"ar-iq\" />";
-		$head_rows .= "\n<meta name=\"copyright\" content=\"Duhok Forum: Copyright © 2009-2021 Dilovan Matini\" />";
+		$head_rows .= "\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=5.0\" />";
+		$dfLang = function_exists('df_lang_code') ? df_lang_code() : 'ar';
+		$this->dir = function_exists('df_lang_is_rtl') && df_lang_is_rtl() ? 'rtl' : 'ltr';
+		$head_rows .= "\n<meta http-equiv=\"Content-Language\" content=\"".($dfLang === 'fr' ? 'fr' : 'ar')."\" />";
+		$head_rows .= "\n<meta name=\"copyright\" content=\"حقوق محمد سعودي 2026 رقم الهاتف 00213657348908\" />";
 		$head_rows .= "\n<meta name=\"keywords\" content=\"{$forumTitle}{$subTitle}, ".site_keywords."\" />";
 		$head_rows .= "\n<meta name=\"description\" content=\"{$forumTitle}{$subTitle}\" />";
+		// Beautiful Arabic fonts (Google Fonts, with local Droid Kufi fallback)
+		$head_rows .= "\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />";
+		$head_rows .= "\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"\" />";
+		$head_rows .= "\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Tajawal:wght@400;500;700&family=Almarai:wght@400;700&display=swap\" />";
 		$head_rows .= "\n<link rel=\"icon\" href=\"./favicon.ico\" type=\"image/x-icon\" />";
 		$head_rows .= "\n<link rel=\"shortcut icon\" href=\"./favicon.ico\" type=\"image/x-icon\" />";
 		$head_rows .= "\n<link rel=\"stylesheet\" type=\"text/css\" href=\"styles/reset.css".x."\" />";
@@ -112,7 +121,7 @@ class Template{
 		}
 		
 		echo str_replace("\t","","<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">
-		<html dir=\"{$this->dir}\" xmlns=\"http://www.w3.org/1999/xhtml\">
+		<html lang=\"{$dfLang}\" dir=\"{$this->dir}\" xmlns=\"http://www.w3.org/1999/xhtml\">
 		<head>
 		<title>{$forumTitle}{$subTitle}</title>{$head_rows}
 		<!--[if IE 6]>
@@ -225,7 +234,7 @@ class Template{
 		}
 		$menuText = "[{$this->DF->striplines($menuText,true)}[0,['','']]]";
 		$variables = "<script type=\"text/javascript\">
-		var dir = \"rtl\",
+		var dir = \"".$this->dir."\",
 		xcode = \"".x."\",
 		userId = ".uid.",
 		userLevel = ".ulv.",
@@ -259,14 +268,14 @@ class Template{
 					<div class=\"as-main-menu\">
 						<div class=\"as-sub-menu\">
 							<ul>
-								<li class=\"menu-item\"><a href=\"index.php\" main=\"1\">الصفحة الرئيسية</a></li>";
+								<li class=\"menu-item\"><a href=\"index.php\" main=\"1\">" . df_lang('menu_home') . "</a></li>";
 							if( ulv > 0 ){
 								echo"
 								<li class=\"menu-item\">
-									<a href=\"#\"><span>عضويتك</span></a>
+									<a href=\"#\"><span>" . df_lang('menu_account') . "</span></a>
 									<ul>
 										<li class=\"menu-item\">
-											<a href=\"profile.php?type=details\" main=\"1\"><span>بياناتك</span></a>
+											<a href=\"profile.php?type=details\" main=\"1\"><span>" . df_lang('menu_details') . "</span></a>
 											<ul>
 												<li class=\"menu-item\"><a href=\"profile.php?type=editpicture\">صورة الشخصية</a></li>
 												<li class=\"menu-item\"><a href=\"friends.php?scope=friends\">الأصدقاء</a></li>
@@ -287,10 +296,10 @@ class Template{
 												<li class=\"menu-item\"><a href=\"profile.php?type=loginsessions\">جلسات دخول لعضويتك&nbsp;&nbsp;<i class=\"asCOrange asS11\" style=\"\">(جديد)</i></a></li>
 											</ul>
 										</li>
-										<li class=\"menu-item\"><a href=\"yourposts.php\" main=\"1\">مشاركاتك</a></li>
-										<li class=\"menu-item\"><a href=\"yourtopics.php\" main=\"1\">مواضيعك</a></li>
+										<li class=\"menu-item\"><a href=\"yourposts.php\" main=\"1\">" . df_lang('menu_posts') . "</a></li>
+										<li class=\"menu-item\"><a href=\"yourtopics.php\" main=\"1\">" . df_lang('menu_topics') . "</a></li>
 										<li class=\"menu-item\">
-											<a href=\"#\"><span>الرسائل</span></a>
+											<a href=\"#\"><span>" . df_lang('menu_messages') . "</span></a>
 											<ul>
 												<li class=\"menu-item\"><a href=\"pm.php?mail=new\">الرسائل الواردة الجديدة</a></li>
 												<li class=\"menu-item\"><a href=\"pm.php?mail=in\" main=\"1\">البريد الوارد</a></li>
@@ -298,27 +307,27 @@ class Template{
 												<li class=\"menu-item\"><a href=\"pm.php?mail=trash\">مجلد المحذوفات</a></li>
 											</ul>
 										</li>
-										<li class=\"menu-item\"><a href=\"favorite.php\" main=\"1\">المفضلة</a></li>
+										<li class=\"menu-item\"><a href=\"favorite.php\" main=\"1\">" . df_lang('menu_favorite') . "</a></li>
 									</ul>
 								</li>";
 							}	
 								echo"
-								<li class=\"menu-item\"><a href=\"archive.php\" main=\"1\">الأرشيف</a></li>
-								<li class=\"menu-item\"><a href=\"users.php\" main=\"1\">الأعضاء</a></li>
-								<li class=\"menu-item\"><a href=\"active.php\">مواضيع نشطة</a></li>
-								<li class=\"menu-item\"><a href=\"search.php\" main=\"1\">إبحث</a></li>
-								<li class=\"menu-item\"><a href=\"forums.php?f=".help_forum_id."\" main=\"1\">المساعدة</a></li>";
+								<li class=\"menu-item\"><a href=\"archive.php\" main=\"1\">" . df_lang('menu_archive') . "</a></li>
+								<li class=\"menu-item\"><a href=\"users.php\" main=\"1\">" . df_lang('menu_members') . "</a></li>
+								<li class=\"menu-item\"><a href=\"active.php\">" . df_lang('menu_active') . "</a></li>
+								<li class=\"menu-item\"><a href=\"search.php\" main=\"1\">" . df_lang('menu_search') . "</a></li>
+								<li class=\"menu-item\"><a href=\"forums.php?f=".help_forum_id."\" main=\"1\">" . df_lang('menu_help') . "</a></li>";
 							if(ulv == 4){
 								echo"
-								<li class=\"menu-item\"><a href=\"admin_login.php\" main=\"1\">الإدارة</a></li>";
+								<li class=\"menu-item\"><a href=\"admin_login.php\" main=\"1\">" . df_lang('menu_admin') . "</a></li>";
 							}
 							if( ulv > 0 ){
 								echo"
-								<li class=\"menu-item\"><a href=\"index.php?type=logout&src=".urlencode(self)."\"{$this->DF->confirm('هل أنت متأكد بأن تريد تسجيل الخروج ؟')} main=\"1\">خروج</a></li>";
+								<li class=\"menu-item\"><a href=\"index.php?type=logout&src=".urlencode(self)."\"{$this->DF->confirm(df_lang('logout_confirm'))} main=\"1\">" . df_lang('menu_logout') . "</a></li>";
 							}
 							else{
 								echo"
-								<li class=\"menu-item\"><a href=\"register.php\" main=\"1\">تسجيل</a></li>";
+								<li class=\"menu-item\"><a href=\"register.php\" main=\"1\">" . df_lang('menu_register') . "</a></li>";
 							}
 							echo"
 							</ul>
@@ -372,12 +381,12 @@ class Template{
 				}
 				else{
 							echo"
-							<td class=\"login-panel\"><nobr>الإسم</nobr></td>
-							<td class=\"login-panel\"><input type=\"text\" class=\"input\" style=\"width:100px\" tabindex=\"1\" name=\"login_user_name\" id=\"login_user_name\" dir=\"rtl\"></td>
-							<td class=\"login-panel\"><nobr>الكلمة السرية</nobr></td>
-							<td class=\"login-panel\"><input type=\"password\" class=\"input\" style=\"width:100px\" tabindex=\"2\" name=\"login_user_pass\" id=\"login_user_pass\" dir=\"rtl\"></td>
-							<td class=\"login-panel asS12\" dir=\"rtl\"><input type=\"checkbox\" name=\"login_save\" value=\"1\" checked>&nbsp;إحفظ كلمة السرية&nbsp;</td>
-							<td class=\"login-panel\">{$this->button("أدخل"," tabindex=\"3\" onClick=\"DF.loginSubmit();\"")}</td>";
+							<td class=\"login-panel\"><nobr>" . df_lang('login_name') . "</nobr></td>
+							<td class=\"login-panel\"><input type=\"text\" class=\"input\" style=\"width:100px\" tabindex=\"1\" name=\"login_user_name\" id=\"login_user_name\" dir=\"".$this->dir."\"></td>
+							<td class=\"login-panel\"><nobr>" . df_lang('login_pass') . "</nobr></td>
+							<td class=\"login-panel\"><input type=\"password\" class=\"input\" style=\"width:100px\" tabindex=\"2\" name=\"login_user_pass\" id=\"login_user_pass\" dir=\"".$this->dir."\"></td>
+							<td class=\"login-panel asS12\" dir=\"".$this->dir."\"><input type=\"checkbox\" name=\"login_save\" value=\"1\" checked>&nbsp;" . df_lang('login_save') . "&nbsp;</td>
+							<td class=\"login-panel\">{$this->button(df_lang('login_enter'), " tabindex=\"3\" onClick=\"DF.loginSubmit();\"")}</td>";
 				}
 						echo"
 						</tr>
@@ -432,6 +441,15 @@ class Template{
 												<td class=\"asTitle sans".(choosed_stylefont == 'sans' ? ' current' : '')."\" onclick=\"document.location='index.php?stylefont=sans&src=".urlencode(self)."';\">سانس</td>
 											</tr>
 										</table>
+									</td>
+								</tr>
+								<tr>
+									<td class=\"asTitle lang-panel\" align=\"center\" style=\"padding:2px\" colspan=\"2\">
+										<nobr>
+										<a href=\"index.php?lang=ar&src=\".urlencode(self).\"\" class=\"lang-btn\".((function_exists('df_lang_code') && df_lang_code()==='ar') ? ' current' : '').\" title=\"العربية\">ع</a>
+										<span style=\"color:#888;\">|</span>
+										<a href=\"index.php?lang=fr&src=\".urlencode(self).\"\" class=\"lang-btn\".((function_exists('df_lang_code') && df_lang_code()==='fr') ? ' current' : '').\" title=\"Français\">FR</a>
+										</nobr>
 									</td>
 								</tr>
 								<tr>
@@ -524,31 +542,29 @@ class Template{
 										<td class=\"asC2 asFoText1\" dir=\"ltr\"><img src=\"images/favicon/light/favicon-32x32.png\" style=\"width:24px;\"> Duhok Forum "._script_version."</td>
 									</tr>
 									<tr>
-										<td class=\"asCSilverLight asFoText2\" dir=\"ltr\"><nobr>".forum_copy_right."</nobr></td>
+										<td class=\"asCSilverLight asFoText2\"><nobr>حقوق محمد سعودي 2026 رقم الهاتف 00213657348908</nobr></td>
 									</tr>
 									<tr>
-										<td class=\"asC2 asFoText2\" dir=\"ltr\" onclick=\"dm.goTo('http://dilovanmatini.com');\" style=\"cursor:pointer;\"><nobr>Programmed By Dilovan Matini</nobr></td>
+										<td class=\"asC2 asFoText2\"><nobr>".forum_copy_right."</nobr></td>
 									</tr>
 								</table>
 								</td>
 								<td width=\"2%\" align=\"center\"><img src=\"styles/globals/footersep.png\" border=\"0\"></td>
 								<td>
 								<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">";
-									$rs=$this->mysql->queryRow("SELECT id FROM ".prefix."user ORDER BY id DESC LIMIT 1", __FILE__, __LINE__);
-									$allUsers=number_format($rs[0]);
-									$rs=$this->mysql->queryRow("SELECT id FROM ".prefix."topic ORDER BY id DESC LIMIT 1", __FILE__, __LINE__);
-									$allTopics=number_format($rs[0]);
-									$rs=$this->mysql->queryRow("SELECT id FROM ".prefix."post ORDER BY id DESC LIMIT 1", __FILE__, __LINE__);
-									$allPosts=number_format($rs[0]);
+									$rs=$this->mysql->queryRow("SELECT (SELECT id FROM ".prefix."user ORDER BY id DESC LIMIT 1), (SELECT id FROM ".prefix."topic ORDER BY id DESC LIMIT 1), (SELECT id FROM ".prefix."post ORDER BY id DESC LIMIT 1)", __FILE__, __LINE__);
+									$allUsers=number_format(is_array($rs) ? intval($rs[0]) : 0);
+									$allTopics=number_format(is_array($rs) ? intval($rs[1]) : 0);
+									$allPosts=number_format(is_array($rs) ? intval($rs[2]) : 0);
 									$code.="
 									<tr>
-										<td class=\"asFoCount\"><nobr>{$allUsers}</nobr></td><td class=\"asCSilverLight asFoText2\"><nobr>إجمالي أعضاء مسجلة عندنا</nobr></td>
+										<td class=\"asFoCount\"><nobr>{$allUsers}</nobr></td><td class=\"asCSilverLight asFoText2\"><nobr>" . df_lang('footer_members') . "</nobr></td>
 									</tr>
 									<tr>
-										<td class=\"asFoCount\"><nobr>{$allTopics}</nobr></td><td class=\"asCSilverLight asFoText2\"><nobr>إجمالي مواضيع في المنتدى</nobr></td>
+										<td class=\"asFoCount\"><nobr>{$allTopics}</nobr></td><td class=\"asCSilverLight asFoText2\"><nobr>" . df_lang('footer_topics') . "</nobr></td>
 									</tr>
 									<tr>
-										<td class=\"asFoCount\"><nobr>{$allPosts}</nobr></td><td class=\"asCSilverLight asFoText2\"><nobr>إجمالي ردود في المنتدى</nobr></td>
+										<td class=\"asFoCount\"><nobr>{$allPosts}</nobr></td><td class=\"asCSilverLight asFoText2\"><nobr>" . df_lang('footer_posts') . "</nobr></td>
 									</tr>
 								</table>
 								</td>
@@ -833,10 +849,21 @@ class Template{
 	}
 	function forumModerators($f=f,$limit=3){
 		global $mysql, $Template;
-		$sql=$mysql->query("SELECT m.userid,u.name FROM ".prefix."moderator AS m INNER JOIN ".prefix."user AS u ON(u.id = m.userid) WHERE m.forumid = $f", __FILE__, __LINE__);
+		if( !isset($this->DF->catch['allForumModerators']) ){
+			$this->DF->catch['allForumModerators'] = [];
+			$sqlAll = $mysql->query("SELECT m.forumid, m.userid, u.name FROM ".prefix."moderator AS m INNER JOIN ".prefix."user AS u ON(u.id = m.userid)", __FILE__, __LINE__);
+			while( $row = $mysql->fetchRow($sqlAll) ){
+				$fidKey = intval($row[0]);
+				if( !isset($this->DF->catch['allForumModerators'][$fidKey]) ){
+					$this->DF->catch['allForumModerators'][$fidKey] = [];
+				}
+				$this->DF->catch['allForumModerators'][$fidKey][] = [$row[1], $row[2]];
+			}
+		}
+		$mods = isset($this->DF->catch['allForumModerators'][intval($f)]) ? $this->DF->catch['allForumModerators'][intval($f)] : [];
 		$text="";
 		$x=0;
-		while($rs=$mysql->fetchRow($sql)){
+		foreach($mods as $rs){
 			$text.=($x == 1||$x == 2?"&nbsp;+&nbsp;":"").$Template->userNormalLink($rs[0],$rs[1]);
 			$x++;
 			if($x == $limit){
@@ -1343,6 +1370,9 @@ class Template{
 				$setId = ulv > 0 ? " id=\"u{$uid}\"" : "";
 				$user_name = "<a{$setId} href=\"profile.php?u={$uid}\"{$title}>{$user_name}</a>";
 			}
+			if( $catch && empty($title) && !$notlink ){
+				$this->DF->catch['userColorLink'][$uid] = $user_name;
+			}
 			return $user_name;
 		}
 	}	
@@ -1352,6 +1382,7 @@ class Template{
 		}
 		else{
 			$name = (!empty($uname)) ? $uname : $this->mysql->get('user', 'name', $uid);
+			$this->DF->catch['userNormalLink'][$uid] = $name;
 		}
 		if(!empty($color)){
 			$name = "<font color=\"{$color}\">{$name}</font>";

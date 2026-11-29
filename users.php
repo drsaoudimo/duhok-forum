@@ -214,7 +214,7 @@ if(users_sort_type == 'online' and ulv > 0){
 	$sql = $mysql->query("SELECT u.id,u.name,u.level,uo.hidebrowse,uo.date,uo.ip,u.submonitor
 	FROM ".prefix."useronline AS uo
 	LEFT JOIN ".prefix."user AS u ON(u.id = uo.userid)
-	WHERE uo.level IN (1,2,3,4) {$checkSqlWhere} GROUP BY uo.userid ORDER BY uo.date DESC", __FILE__, __LINE__);
+	WHERE uo.level IN (1,2,3,4) {$checkSqlWhere} GROUP BY uo.userid, u.id, u.name, u.level, uo.hidebrowse, uo.date, uo.ip, u.submonitor ORDER BY uo.date DESC", __FILE__, __LINE__);
 	$usersRows="";
 	$usersTr=0;
 	$usersCount=0;

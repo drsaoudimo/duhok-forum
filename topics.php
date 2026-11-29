@@ -49,7 +49,7 @@ LEFT JOIN ".prefix."country AS ic ON(ic.code = uf.country)
 LEFT JOIN ".prefix."forum AS f ON(f.id = t.forumid)
 LEFT JOIN ".prefix."forumflag AS ff ON(ff.id = t.forumid)
 LEFT JOIN ".prefix."useronline AS uo ON(uo.userid = t.author AND (up.hidebrowse = 0 OR ".ulv." > 1 AND u.level < 3 OR ".ulv." > 2 AND u.level < 4 OR ".ulv." = 4)) $checkSqlTable
-WHERE t.id = '{$t}' {$checkSqlWhere} GROUP BY t.id", __FILE__, __LINE__);
+WHERE t.id = '{$t}' {$checkSqlWhere} GROUP BY t.id, f.subject, f.logo, ff.hidesignature, ff.hideprofile, ff.hidephoto, f.hidden, f.level, t.status, t.hidden, t.subject, t.moderate, t.trash, t.survey, t.sticky, t.top, t.author, t.posts, t.editby, t.editdate, t.editnum, t.date, t.viewforusers, t.allownotify, u.name, u.status, u.level, u.submonitor, uf.posts, uf.points, uf.sex, uf.oldlevel, uf.title, uf.picture, uf.signature, up.hidesignature, up.hidephoto, up.hidetopics, up.hidebrowse, ic.name, u.date, uu.name, tm.message, tm.operations, uo.userid", __FILE__, __LINE__);
 $topic = $mysql->fetchAssoc($sql);
 
 $checkLoginTopic=false;
@@ -754,7 +754,7 @@ LEFT JOIN ".prefix."userflag AS uf ON(uf.id = p.author)
 LEFT JOIN ".prefix."userperm AS up ON(up.id = p.author)
 LEFT JOIN ".prefix."country AS ic ON(ic.code = uf.country)
 LEFT JOIN ".prefix."useronline AS uo ON(uo.userid = p.author AND (up.hidebrowse = 0 OR ".ulv." > 1 AND u.level < 3 OR ".ulv." > 2 AND u.level < 4 OR ".ulv." = 4))
-WHERE p.topicid = '$t' $checkPostWhereSql GROUP BY p.id ORDER BY p.date ASC LIMIT $pgLimit,".post_num_page, __FILE__, __LINE__);
+WHERE p.topicid = '$t' $checkPostWhereSql GROUP BY p.id, p.hidden, p.moderate, p.trash, p.author, p.editby, p.editdate, p.editnum, p.date, u.name, u.status, u.level, u.submonitor, u.date, uf.posts, uf.points, uf.sex, uf.title, uf.oldlevel, uf.picture, uf.signature, up.hidesignature, up.hidephoto, up.hideposts, up.hidebrowse, ic.name, uu.name, pm.message, pm.operations, uo.userid ORDER BY p.date ASC LIMIT $pgLimit,".post_num_page, __FILE__, __LINE__);
 $count=0;
 while($post=$mysql->fetchAssoc($sql)){
 	//******* start post *************

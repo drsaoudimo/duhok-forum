@@ -68,6 +68,8 @@ class DF{
 		":" => array("pu", "q1", "px", "q3", "pr", "q5", "pc", "q7", "pu", "q9")
 	);
 	var $config = []; 		// The config variables: $df->config
+	var $AI = null; 		// OpenRouter AI helper (DFAI)
+	var $DFOutput = null;
     function __construct(){
         try{
             if( file_exists(_df_path.'includes/config.php') ){
@@ -111,14 +113,14 @@ class DF{
 		@setcookie($this->config['cookie']['prefix'].$name, $val, $expire);
 	}
 	function getCookie($name){
-		$val = $_COOKIE[$this->config['cookie']['prefix'].$name];
+		$val = $_COOKIE[$this->config['cookie']['prefix'].$name] ?? '';
 		return $val;
 	}
 	function setSession($name, $val){
 		$_SESSION["{$this->config['cookie']['prefix']}{$name}"] = $val;
 	}
 	function getSession($name){
-		$val = $_SESSION["{$this->config['cookie']['prefix']}{$name}"];
+		$val = $_SESSION["{$this->config['cookie']['prefix']}{$name}"] ?? '';
 		return $val;
 	}
 	function quick($url = 'index.php'){
@@ -349,11 +351,11 @@ class DF{
 			$this->quick("admin_login.php?type=adminlogin&src=".urlencode(src));
 		}
 
-		$user_name = addslashes($_COOKIE['login_user_name']);
-		$user_pass = addslashes($_COOKIE['login_user_pass']);
-		$user_hash = addslashes($_COOKIE['login_user_hash']);
-		$cp_name = addslashes($_COOKIE['login_cp_name']);
-		$cp_pass = addslashes($_COOKIE['login_cp_pass']);
+		$user_name = addslashes($_COOKIE['login_user_name'] ?? '');
+		$user_pass = addslashes($_COOKIE['login_user_pass'] ?? '');
+		$user_hash = addslashes($_COOKIE['login_user_hash'] ?? '');
+		$cp_name = addslashes($_COOKIE['login_cp_name'] ?? '');
+		$cp_pass = addslashes($_COOKIE['login_cp_pass'] ?? '');
 		if(type == 'dologin'){
 			$login_field = ($this->indexOf($user_name, '@') >= 0) ? 'uf.email' : 'u.entername';
 			$rs = $this->mysql->queryRow("SELECT u.id
@@ -403,6 +405,7 @@ class DF{
 				LEFT JOIN ".prefix."loginsession AS ls ON(ls.userid = u.id AND ls.hash = '{$user_hash}' AND ls.status = 0)
 				WHERE {$login_field} = '{$user_name}' AND u.password = '{$user_pass}' AND u.status = 1 AND u.active = 1 AND ls.id > 0 ", __FILE__, __LINE__);
 			}
+			if( !is_array($rs) ){ $rs = []; }
 			// field name, var name, (1 = integer, 0 = string)
 			$fields = array(
 				'id',				'',				1,
@@ -435,11 +438,13 @@ class DF{
 			);
 			for($x = 0; $x < count($fields); $x+=3){
 				$defname = (!empty($fields[$x + 1]) ? $fields[$x + 1] : "u{$fields[$x]}");
+				if(defined($defname)){ continue; }
+				$fval = $rs["{$fields[$x]}"] ?? null;
 				if($fields[$x + 2] == 1){
-					define($defname, intval($rs["{$fields[$x]}"]));
+					define($defname, intval($fval));
 				}
 				else{
-					define($defname, ($val = $rs["{$fields[$x]}"]) ? $val : '');
+					define($defname, ($fval ? $fval : ''));
 				}
 			}
 			if(type == 'login' && ulv > 0){
@@ -458,7 +463,7 @@ class DF{
 			$this->quick();
 		}
 		if(type == 'logout'){
-			$user_hash = addslashes($_COOKIE['login_user_hash']);
+			$user_hash = addslashes($_COOKIE['login_user_hash'] ?? '');
 			$this->mysql->update("loginsession SET status = 1, lastdate = ".time." WHERE hash = '{$user_hash}' AND userid = ".uid."", __FILE__, __LINE__);
 			setcookie('login_user_name', '');
 			setcookie('login_user_pass', '');
@@ -727,7 +732,7 @@ class DF{
 			define($val['define'],($getVal=$this->getCookie("{$key}")) ? $getVal : $val['default']);
 		}
 		//Check choosed style
-		$getStyle=$this->cleanText($_GET["style"]);
+		$getStyle=$this->cleanText($_GET["style"] ?? "");
 		$styles=array('blue','green','red','purple');
 		if(!empty($getStyle)&&in_array($getStyle,$styles)){
 			$this->setCookie('choosedStyle',$getStyle);
@@ -735,7 +740,7 @@ class DF{
 		}
 		define('choosed_style',($getVal=$this->getCookie("choosedStyle"))&&in_array($getVal,$styles) ? $getVal : default_style);
 		//Check choosed home view
-		$getHomeView=$this->cleanText($_GET["home_view"]);
+		$getHomeView=$this->cleanText($_GET["home_view"] ?? "");
 		$homeViews=array('details','grid');
 		if(!empty($getHomeView)&&in_array($getHomeView,$homeViews)){
 			$this->setCookie('homeView',$getHomeView);
@@ -743,7 +748,7 @@ class DF{
 		}
 		define('home_view',($getVal=$this->getCookie("homeView"))&&in_array($getVal,$homeViews) ? $getVal : 'details');
 		//Check choosed style font
-		$getStyleFont=$this->cleanText($_GET["stylefont"]);
+		$getStyleFont=$this->cleanText($_GET["stylefont"] ?? "");
 		$fonts=array('arial','tahoma','sans');
 		if(!empty($getStyleFont)&&in_array($getStyleFont,$fonts)){
 			$this->setCookie('choosedStyleFont',$getStyleFont);
@@ -751,7 +756,7 @@ class DF{
 		}
 		define('choosed_stylefont',($getVal=$this->getCookie("choosedStyleFont"))&&in_array($getVal,$fonts) ? $getVal : default_stylefont);
 		//Check choosed timezone
-		$timezone = $this->cleanText($_GET["timezone"]);
+		$timezone = $this->cleanText($_GET["timezone"] ?? "");
 		$zones = array(-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12);
 		if(!empty($timezone) && in_array($timezone, $zones)){
 			$this->setCookie('choosedTimezone', $timezone);
@@ -788,7 +793,7 @@ class DF{
 			}
 			define($val['define'], ($getVal=$this->getSession($key)) ? $getVal : $val['default']);
 		}
-		define('checkredeclare',(int)$_SESSION['checkredeclare']);
+		define('checkredeclare',(int)($_SESSION['checkredeclare'] ?? 0));
 		if(_df_script == 'svc'||_df_script == 'options') $_SESSION['checkredeclare']=rand;
 	}
 	function iff($condition,$if,$else=''){
@@ -1524,7 +1529,7 @@ class DF{
 		return $data;
 	}
 	function convertBadWords($text){
-		if(is_array($this->catch['badwords'])){
+		if(is_array($this->catch['badwords'] ?? null)){
 			$badwords = $this->catch['badwords'];
 		}
 		else{

@@ -1352,7 +1352,7 @@ elseif(type == 'upphotos'){
 	FROM ".prefix."medalphotos AS mp
 	LEFT JOIN ".prefix."user AS u ON(u.id = mp.added)
 	LEFT JOIN ".prefix."medallists AS ml ON(ml.filename = mp.filename)
-	WHERE mp.forumid = ".f." GROUP BY mp.id ORDER BY date DESC", __FILE__, __LINE__);
+	WHERE mp.forumid = ".f." GROUP BY mp.id, mp.added, mp.filename, mp.date, u.name, u.status, u.level, u.submonitor, ml.id ORDER BY mp.date DESC", __FILE__, __LINE__);
 	$count=0;
 	while($rs=$mysql->fetchAssoc($sql)){
 

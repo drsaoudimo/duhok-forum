@@ -69,7 +69,7 @@ $todayPosts=$DFOutput->count("post WHERE forumid = '".f."' AND author = '".uid."
 $sql=$mysql->query("SELECT uo.userid,uo.hidebrowse,uo.level,u.name AS uoname
 FROM ".prefix."useronline AS uo
 LEFT JOIN ".prefix."user AS u ON(u.id = uo.userid)
-WHERE uo.level IN(1,2,3) AND uo.forumid = '".f."' GROUP BY uo.userid ORDER BY uo.date DESC", __FILE__, __LINE__);
+WHERE uo.level IN(1,2,3) AND uo.forumid = '".f."' GROUP BY uo.userid, uo.hidebrowse, uo.level, uo.date, u.name ORDER BY uo.date DESC", __FILE__, __LINE__);
 $count=0;
 $shownOnline=0;
 $hiddenOnline=0;

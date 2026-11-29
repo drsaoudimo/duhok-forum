@@ -166,7 +166,7 @@ elseif(type == 'ajax'){
 		$sql = $mysql->query("SELECT u.id, u.name, u.status, u.level, u.submonitor
 		FROM ".prefix."useronline AS uo
 		LEFT JOIN ".prefix."user AS u ON(u.id = uo.userid)
-		WHERE uo.url LIKE '%dochat.php%' AND u.level <= ".ulv." GROUP BY uo.ip ORDER BY u.level DESC, uo.userid ASC", __FILE__, __LINE__);
+		WHERE uo.url LIKE '%dochat.php%' AND u.level <= ".ulv." GROUP BY uo.ip, u.id, u.name, u.status, u.level, u.submonitor ORDER BY u.level DESC, uo.userid ASC", __FILE__, __LINE__);
 		$users = array();
 		while($rs = $mysql->fetchRow($sql)){
 			$uname = $rs[1];

@@ -2,9 +2,121 @@
 
 const _df_script = 'ajax.php';
 
+@set_time_limit(300);
+@ini_set('display_errors', '0');
+@ini_set('log_errors', '1');
+ob_start();
+
 $_type = isset($_GET['type']) ? $_GET['type'] : '';
 
 $json = [ 'status' => '' ];
+
+/**
+ * Merge installer form POST fields into the database config and, on success,
+ * persist them to includes/config.local.php (loaded by includes/config.php).
+ */
+function df_install_db_from_post( $db ){
+    $map = [
+        'driver' => 'driver',
+        'host' => 'host',
+        'port' => 'port',
+        'name' => 'name',
+        'user' => 'user',
+        'pass' => 'pass',
+        'prefix' => 'prefix',
+        'sslmode' => 'sslmode',
+    ];
+    $posted = false;
+    foreach($map as $field => $key){
+        if( isset($_POST[$field]) && trim(strval($_POST[$field])) !== '' ){
+            $db[$key] = trim(strval($_POST[$field]));
+            $posted = true;
+        }
+        elseif( $field === 'pass' && isset($_POST['pass']) ){
+            // allow empty password
+            $db['pass'] = strval($_POST['pass']);
+            $posted = true;
+        }
+    }
+    if( isset($db['port']) ){ $db['port'] = intval($db['port']); }
+    if( isset($db['driver']) ){
+        $d = strtolower($db['driver']);
+        $db['driver'] = in_array($d, ['pgsql','postgresql','postgres'], true) ? 'pgsql' : 'mysql';
+        if( $db['driver'] === 'pgsql' && empty($db['sslmode']) ){ $db['sslmode'] = 'require'; }
+    }
+    return [$db, $posted];
+}
+
+function df_install_save_local_config( $db ){
+    $export = var_export([
+        'database' => [
+            'driver' => strval($db['driver']),
+            'host' => strval($db['host']),
+            'name' => strval($db['name']),
+            'user' => strval($db['user']),
+            'pass' => strval($db['pass']),
+            'prefix' => strval($db['prefix']),
+            'port' => intval($db['port']),
+            'sslmode' => strval(isset($db['sslmode']) ? $db['sslmode'] : ''),
+        ],
+    ], true);
+    $php = "<?php\n// Written by Duhok Forum installer. Safe to delete.\n\n\$df_config_local = " . $export . ";\n";
+    $ok = @file_put_contents(__DIR__ . '/../includes/config.local.php', $php);
+    return $ok !== false;
+}
+
+function df_install_lock_path(){
+    return __DIR__ . '/../includes/install.lock';
+}
+
+function df_install_write_lock(){
+    @file_put_contents(df_install_lock_path(), date('c') . "\n");
+}
+
+function df_install_is_locked(){
+    return is_file(df_install_lock_path());
+}
+
+/**
+ * True when the forum schema is already present (at least one user row).
+ * Protects against re-running install after a redeploy wipes the lock file.
+ */
+function df_install_db_already_done( $conn, $prefix ){
+    try{
+        $q = 'SELECT COUNT(*) FROM ' . $prefix . 'user';
+        $stmt = $conn->query($q);
+        $n = $stmt ? intval($stmt->fetchColumn()) : 0;
+        return $n > 0;
+    }
+    catch( Throwable $e ){
+        return false; // table missing => not installed yet
+    }
+}
+
+function df_install_fetch_id( $stmt ){
+    if( $stmt === false || $stmt === true || $stmt === null ){
+        return 0;
+    }
+    try{
+        $row = $stmt->fetch(PDO::FETCH_NUM);
+        return $row ? intval($row[0]) : 0;
+    }
+    catch( Throwable $e ){
+        return 0;
+    }
+}
+
+function df_install_pdo( $db ){
+    $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
+    if( $isPg ){
+        $dsn = "pgsql:host={$db['host']};port={$db['port']};dbname={$db['name']}";
+        if( !empty($db['sslmode']) ){ $dsn .= ";sslmode={$db['sslmode']}"; }
+    }
+    else{
+        $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
+    }
+    return new PDO( $dsn, $db['user'], $db['pass'] );
+}
 
 if( $_type == 'dbcheck_connection' ){
     require_once '../includes/config.php';
@@ -13,38 +125,155 @@ if( $_type == 'dbcheck_connection' ){
         is_array($df_config) &&
         isset($df_config['database'])
     ){
-        $db = $df_config['database'];
+        list($db, $posted) = df_install_db_from_post($df_config['database']);
         if( isset($db['host']) && isset($db['name']) && isset($db['user']) && isset($db['pass']) && isset($db['port']) ){
-            $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
-            $conn = new PDO( $dsn, $db['user'], $db['pass'] );
-            if( $conn ){
-                $json['status'] = 'success';
+            try{
+                $conn = df_install_pdo( $db );
+                if( $conn ){
+                    if( $posted ){
+                        df_install_save_local_config( $db );
+                    }
+                    $json['status'] = 'success';
+                }
+            }
+            catch( PDOException $e ){
+                $json['status'] = 'فشل الاتصال: ' . $e->getMessage();
+            }
+            catch( Throwable $e ){
+                $json['status'] = 'خطأ: ' . $e->getMessage();
             }
         }
-        
+        else{
+            $json['status'] = 'بيانات ناقصة: يجب ملء الخادم واسم القاعدة والمستخدم.';
+        }
+    }
+    else{
+        $json['status'] = 'ملف config.php غير صالح.';
     }
 
-    echo json_encode($json);
+    if( ob_get_level() > 0 ){ @ob_end_clean(); }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($json, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 elseif( $_type == 'setting_up' ){
+    if( df_install_is_locked() ){
+        while( ob_get_level() > 0 ){ @ob_end_clean(); }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['status' => 'تم التثبيت مسبقاً — المُثبِّت معطّل. اذهب إلى الصفحة الرئيسية للمنتدى.'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+    register_shutdown_function(function(){
+        $err = error_get_last();
+        if( $err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) ){
+            while( ob_get_level() > 0 ){ @ob_end_clean(); }
+            if( !headers_sent() ){
+                header('Content-Type: application/json; charset=utf-8');
+            }
+            $msg = 'خطأ فادح أثناء التثبيت: ' . $err['message'] . ' (line ' . $err['line'] . ')';
+            echo json_encode(['status' => $msg, 'sql_error' => $err['message']], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        }
+    });
     require_once '../includes/config.php';
 
     if(
         is_array($df_config) &&
         isset($df_config['database'])
     ){
-        $db = $df_config['database'];
+        list($db, $posted) = df_install_db_from_post($df_config['database']);
+        $isPg = isset($db['driver']) && in_array(strtolower($db['driver']), ['pgsql','postgresql','postgres'], true);
         if( isset($db['host']) && isset($db['name']) && isset($db['user']) && isset($db['pass']) && isset($db['port']) ){
-            $dsn = "mysql:host={$db['host']};dbname={$db['name']};port={$db['port']};charset=utf8;";
-            $conn = new PDO( $dsn, $db['user'], $db['pass'] );
+            if( $posted ){
+                df_install_save_local_config( $db );
+            }
+            try{
+                $conn = df_install_pdo( $db );
+            }
+            catch( PDOException $e ){
+                $conn = false;
+                $json['status'] = 'فشل في اتصال بقاعدة البيانات: ' . $e->getMessage();
+            }
+            catch( Throwable $e ){
+                $conn = false;
+                $json['status'] = 'خطأ: ' . $e->getMessage();
+            }
             if( !$conn ){
-                $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php';
+                if( empty($json['status']) ){
+                    $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من البيانات المدخلة';
+                }
+            }
+            elseif( df_install_db_already_done( $conn, $db['prefix'] ) ){
+                // Forum already installed (e.g. lock file lost on Render redeploy)
+                df_install_write_lock();
+                $json['status'] = 'تم التثبيت مسبقاً — المُثبِّت معطّل. اذهب إلى الصفحة الرئيسية للمنتدى.';
             }
             else{
                 $sql_error = "";
+                // Split multi-statement scripts (needed for PostgreSQL; MySQL
+                // PDO may accept them in one go but splitting is harmless).
+                function df_split_sql( $script ){
+                    $stmts = [];
+                    $cur = '';
+                    $inSingle = false; $inDouble = false; $inBacktick = false;
+                    $len = strlen($script);
+                    for($i = 0; $i < $len; $i++){
+                        $ch = $script[$i];
+                        if($inSingle){
+                            $cur .= $ch;
+                            if($ch === "\\") { $i++; if($i<$len) $cur .= $script[$i]; }
+                            elseif($ch === "'"){ if($i+1<$len && $script[$i+1]==="'"){ $cur .= "'"; $i++; } else { $inSingle=false; } }
+                            continue;
+                        }
+                        if($inDouble){
+                            $cur .= $ch;
+                            if($ch === '"'){ $inDouble = false; }
+                            continue;
+                        }
+                        if($inBacktick){
+                            $cur .= $ch;
+                            if($ch === '`'){ $inBacktick = false; }
+                            continue;
+                        }
+                        if($ch === "'"){ $inSingle = true; $cur .= $ch; continue; }
+                        if($ch === '"'){ $inDouble = true; $cur .= $ch; continue; }
+                        if($ch === '`'){ $inBacktick = true; $cur .= $ch; continue; }
+                        if($ch === ';'){
+                            $t = trim($cur);
+                            if($t !== ''){ $stmts[] = $t; }
+                            $cur = '';
+                            continue;
+                        }
+                        $cur .= $ch;
+                    }
+                    $t = trim($cur);
+                    if($t !== ''){ $stmts[] = $t; }
+                    return $stmts;
+                }
                 function mysql_execute( $text, $params = [] ){
-                    global $conn, $sql_error;
+                    global $conn, $sql_error, $isPg;
                     try{
+                        if( $isPg && empty($params) && strpos($text, ';') !== false ){
+                            foreach( df_split_sql($text) as $one ){
+                                if( $one === '' ){ continue; }
+                                // PostgreSQL has no SET NAMES / LAST_INSERT_ID()
+                                if( preg_match('/^SET\s+NAMES\b/i', $one) ){ continue; }
+                                $one = str_replace('LAST_INSERT_ID()', 'lastval()', $one);
+                                try{
+                                    $conn->exec($one);
+                                }
+                                catch( PDOException $ex ){
+                                    $snippet = preg_replace('/\s+/', ' ', substr($one, 0, 180));
+                                    throw new PDOException(
+                                        $ex->getMessage() . ' | statement: ' . $snippet,
+                                        $ex->getCode()
+                                    );
+                                }
+                            }
+                            return true;
+                        }
+                        $text = $isPg ? str_replace('LAST_INSERT_ID()', 'lastval()', $text) : $text;
+                        if( $isPg && preg_match('/^SET\s+NAMES\b/i', trim($text)) ){
+                            return true;
+                        }
                         $sql = $conn->prepare($text);
                         $sql->execute($params);
                         return $sql;
@@ -55,12 +284,23 @@ elseif( $_type == 'setting_up' ){
                     }
                 }
 
-                mysql_execute("SET NAMES 'utf8'");
+                if( !$isPg ){
+                    mysql_execute("SET NAMES 'utf8'");
+                }
+                else{
+                    try{ $conn->exec("SET standard_conforming_strings = off"); }catch( PDOException $e ){}
+                }
                 $conn->setAttribute( PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC );
                 $conn->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION );
 
                 $forum_title = isset($_POST['forum_title']) ? trim($_POST['forum_title']) : '';
                 $site_address = isset($_POST['site_address']) ? trim($_POST['site_address']) : '';
+                // Accept full URLs too: strip scheme, path, query, trailing slash
+                // (avoid regex delimiters colliding with '#' in the pattern)
+                $site_address = preg_replace('#^[a-z]+://#i', '', $site_address);
+                $cut = strcspn($site_address, "/?#\\");
+                $site_address = substr($site_address, 0, $cut);
+                $site_address = strtolower(rtrim(trim($site_address), '.'));
                 $forum_email = isset($_POST['forum_email']) ? trim($_POST['forum_email']) : '';
                 $username = isset($_POST['username']) ? trim($_POST['username']) : '';
                 $password1 = isset($_POST['password1']) ? trim($_POST['password1']) : '';
@@ -88,14 +328,27 @@ elseif( $_type == 'setting_up' ){
                     $json['status'] = 'كلمتا السرية غير مطابقين';
                 }
                 else{
-                    $sql_tables = file_get_contents("sql_tables.sql");
+                    $schema_file = $isPg ? "sql_tables_pgsql.sql" : "sql_tables.sql";
+                    $sql_tables = file_get_contents($schema_file);
                     $sql_tables = str_replace("_prfx_", $db['prefix'], $sql_tables);
+                    if( $isPg ){
+                        // Safety net: drop any leftover MySQL-only fragments
+                        $sql_tables = preg_replace(
+                            '/ALTER\s+TABLE\s+\S+\s+ADD\s+(?:UNIQUE\s+)?KEY\b[^;]*;/i',
+                            '', $sql_tables);
+                        $sql_tables = str_ireplace(' USING BTREE', '', $sql_tables);
+                    }
                     if( strlen($sql_tables) == 0 ){
-                        $json['status'] = 'توجد مشكلة في ملف انشاء جداول قاعدة بيانات وهو sql_tables.sql';
+                        $json['status'] = 'توجد مشكلة في ملف انشاء جداول قاعدة بيانات وهو '.$schema_file;
                     }
                     else{
                         if( mysql_execute($sql_tables) === false ){
-                            $json['status'] = 'لم يتم إنشاء جداول قاعدة بيانات بسبب مشكلة في ملف sql_tables.sql';
+                            $json['status'] = 'لم يتم إنشاء جداول قاعدة بيانات بسبب مشكلة في ملف '.$schema_file;
+                            if( !empty($sql_error) ){
+                                // Show the exact failing statement so the user can report it
+                                $json['status'] .= ' — ' . $sql_error;
+                                $json['sql_error'] = $sql_error;
+                            }
                         }
                         else{
                             $code = strtolower( substr( mt_rand(1000000, 9999999).time(), 0, 3 ) );
@@ -118,8 +371,7 @@ elseif( $_type == 'setting_up' ){
                                 'keycode' => "",
                                 'code' => $code
                             ]);
-                            $admin_id = mysql_execute("SELECT LAST_INSERT_ID()")->fetch(PDO::FETCH_NUM);
-                            $admin_id = intval($admin_id[0]);
+                            $admin_id = df_install_fetch_id(mysql_execute("SELECT LAST_INSERT_ID()"));
                             if( $admin_id == 0 ){
                                 $json['status'] = 'لم يتم ادراج معلومات المدير، رجاءً حاول مرة اخرى';
                             }
@@ -435,17 +687,16 @@ elseif( $_type == 'setting_up' ){
                                 $sql = "INSERT INTO {$db['prefix']}category (subject, sort, monitor, archive, level, status, hidden, hidemonhome, hidemoninfo, hidemonprofile, submonitor) VALUES
                                 ('فئة تجريبية', 0, 0, 0, 0, 1, 0, 0, 0, 0, 0)";
                                 mysql_execute($sql);
-                                $cat_id = mysql_execute("SELECT LAST_INSERT_ID()")->fetch(PDO::FETCH_NUM);
-                                $cat_id = intval($cat_id[0]);
+                                $cat_id = df_install_fetch_id(mysql_execute("SELECT LAST_INSERT_ID()"));
 
                                 // adding test forum
                                 $sql = "INSERT INTO {$db['prefix']}forum (catid, subject, description, logo, sort, level, topics, posts, lpauthor, lpdate, status, hidden, sex, archive, hidemodhome, hidemodforum, topic_show, topic_appearance, moderateurl) VALUES
                                 ({$cat_id}, 'منتدى تجريبي', 'هذا المنتدى هو تجربة نسخة منتديات', 'images/icons/errorlogo.gif', 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0)";
                                 mysql_execute($sql);
-                                $forum_id = mysql_execute("SELECT LAST_INSERT_ID()")->fetch(PDO::FETCH_NUM);
-                                $forum_id = intval($forum_id[0]);
+                                $forum_id = df_install_fetch_id(mysql_execute("SELECT LAST_INSERT_ID()"));
                                 mysql_execute("INSERT INTO {$db['prefix']}forumflag ( id, catid, pmlists ) VALUES ( {$forum_id},{$cat_id}, '' )");
 
+                                df_install_write_lock();
                                 $json['status'] = 'success';
                             }
                         }
@@ -464,7 +715,9 @@ elseif( $_type == 'setting_up' ){
         $json['status'] = 'فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php';
     }
 
-    echo json_encode($json);
+    if( ob_get_level() > 0 ){ @ob_end_clean(); }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($json, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 
 

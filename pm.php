@@ -49,7 +49,7 @@ elseif(auth > 0 && ulv > 2){
 	FROM ".prefix."userflag AS uf
 	LEFT JOIN ".prefix."user AS u ON(u.id = uf.id)
 	LEFT JOIN ".prefix."pm AS pm ON(pm.author = '$uid' AND pm.pmto = '$uid' AND pm.status = '1' AND pm.pmout = '0' AND pm.pmread = '0' AND pm.pmlist = 0)
-	WHERE uf.id = '$uid' GROUP BY uf.id", __FILE__, __LINE__);
+	WHERE uf.id = '$uid' GROUP BY uf.id, uf.pmlists, u.name, u.level", __FILE__, __LINE__);
 	$rs = $mysql->fetchAssoc($sql);
 	$userType = 'user';
 	$pageTitle = "الرسائل الخاصة - {$rs['name']}";
@@ -66,7 +66,7 @@ else{
 	FROM ".prefix."userflag AS uf
 	LEFT JOIN ".prefix."pm AS pm ON(pm.author = '$uid' AND pm.pmto = '$uid' AND pm.status = '1' AND pm.pmout = '0' AND pm.pmread = '0' AND pm.pmlist = 0)
 	$pmUserTable
-	WHERE uf.id = '$uid' GROUP BY uf.id", __FILE__, __LINE__);
+	WHERE uf.id = '$uid' GROUP BY uf.id, uf.pmlists, u.name", __FILE__, __LINE__);
 	$rs=$mysql->fetchAssoc($sql);
 	$userType='user';
 	$pageTitle="الرسائل الخاصة";
@@ -112,7 +112,7 @@ elseif(mail == 'read'){
 	LEFT JOIN ".prefix."forum AS f ON(f.id = ABS(pm.pmfrom))
 	LEFT JOIN ".prefix."forum AS ff ON(ff.id = ABS(pm.pmto))
 	LEFT JOIN ".prefix."userperm AS up ON(up.id = pm.pmfrom)
-	WHERE pm.id = '{$DF->hashToNum(pm)}' GROUP BY pm.id", __FILE__, __LINE__);
+	WHERE pm.id = '{$DF->hashToNum(pm)}' GROUP BY pm.id, pm.author, pm.sender, pm.status, pm.pmout, pm.date, pm.subject, pm.pmfrom, pm.pmto, pmm.message, u.name, u.status, u.level, u.submonitor, uu.name, uu.status, uu.level, uu.submonitor, uuu.name, uuu.status, uuu.level, uuu.submonitor, f.subject, ff.subject, up.hidepm, up.hidebrowse", __FILE__, __LINE__);
 	$pm = $mysql->fetchAssoc($sql);
 	if( !$pm || $pm['author'] != $uid && (
 		ulv < 3 ||
@@ -391,7 +391,7 @@ echo"
 		LEFT JOIN ".prefix."userflag AS uuf ON(uuf.id = pm.pmto)
 		LEFT JOIN ".prefix."forum AS f ON(f.id = ABS(pm.pmfrom))
 		LEFT JOIN ".prefix."forum AS ff ON(ff.id = ABS(pm.pmto))
-		$sqlWhere GROUP BY pm.id ORDER BY pm.date DESC LIMIT $pgLimit,".num_pages, __FILE__, __LINE__);
+		$sqlWhere GROUP BY pm.id, pm.status, pm.date, pm.subject, pm.pmfrom, pm.pmto, pm.pmout, pm.pmread, pm.reply, pmm.message, u.name, u.status, u.level, u.submonitor, uu.name, uu.status, uu.level, uu.submonitor, uf.picture, uuf.picture, f.subject, ff.subject ORDER BY pm.date DESC LIMIT $pgLimit,".num_pages, __FILE__, __LINE__);
 		$count=0;
 		while($pm=$mysql->fetchAssoc($sql)){
 			$pmid=$DF->numToHash($pm['id']);

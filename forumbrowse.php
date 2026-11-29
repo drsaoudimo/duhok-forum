@@ -100,7 +100,7 @@ if(type == ''){
 	$sqlOrder="";
 	if($days == -2){
 		$sqlFields="SUM(fb.visit) AS visit,fb.year,fb.month,fb.day";
-		$sqlGroup="GROUP BY CONCAT(fb.year,fb.month,fb.day)";
+		$sqlGroup="GROUP BY fb.year,fb.month,fb.day";
 		$sqlOrder="ORDER BY SUM(fb.visit) DESC LIMIT 30";
 	}
 	elseif($days == -1){
@@ -111,17 +111,17 @@ if(type == ''){
 	}
 	elseif($days == 7){
 		$sqlFields="SUM(fb.visit) AS visit,fb.year,fb.month,fb.day";
-		$sqlGroup="GROUP BY CONCAT(fb.year,fb.month,fb.day)";
+		$sqlGroup="GROUP BY fb.year,fb.month,fb.day";
 		$sqlOrder="ORDER BY fb.year DESC,fb.month DESC,fb.day DESC LIMIT 7";
 	}
 	elseif($days == 30){
 		$sqlFields="SUM(fb.visit) AS visit,fb.year,fb.month,fb.day";
-		$sqlGroup="GROUP BY CONCAT(fb.year,fb.month,fb.day)";
+		$sqlGroup="GROUP BY fb.year,fb.month,fb.day";
 		$sqlOrder="ORDER BY fb.year DESC,fb.month DESC,fb.day DESC LIMIT 30";
 	}
 	else{
 		$sqlFields="SUM(fb.visit) AS visit,fb.year,fb.month";
-		$sqlGroup="GROUP BY CONCAT(fb.year,fb.month)";
+		$sqlGroup="GROUP BY fb.year,fb.month";
 		$sqlOrder="ORDER BY fb.year DESC,fb.month DESC";
 	}
 	$sql=$mysql->query("SELECT $sqlFields FROM ".prefix."forumbrowse AS fb

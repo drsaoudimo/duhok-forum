@@ -1,1 +1,5 @@
 .idea/*
+# Installer-written DB credentials (never commit)
+includes/config.local.php
+# Installer self-lock written after successful install (never commit)
+includes/install.lock

@@ -31,7 +31,7 @@ FROM ".prefix."forum AS f
 LEFT JOIN ".prefix."forumflag AS ff ON(f.id = ff.id)
 LEFT JOIN ".prefix."useronline AS uo ON(f.id = uo.forumid AND uo.level < 4)
 LEFT JOIN ".prefix."visitors AS v ON(f.id = v.forumid) $checkSqlTable
-WHERE f.id = $f $checkSqlWhere GROUP BY f.id", __FILE__, __LINE__);
+WHERE f.id = $f $checkSqlWhere GROUP BY f.id, f.subject, f.logo, f.level, f.status, f.hidden, f.topics, f.posts, f.hidemodforum, ff.hidepm", __FILE__, __LINE__);
 $rs=$mysql->fetchAssoc($sql);
 
 $checkLoginForum=false;
@@ -343,7 +343,7 @@ $sql=$mysql->query("SELECT t.id,t.hidden,t.sticky,t.moderate,t.status,t.trash,t.
 FROM ".prefix."topic AS t
 LEFT JOIN ".prefix."user AS u ON(u.id = t.author)
 LEFT JOIN ".prefix."user AS uu ON(uu.id = t.lpauthor) {$checkTopicSqlTable}
-WHERE t.forumid = {$f} {$sqlApprove} GROUP BY t.id ORDER BY t.sticky DESC {$sqlOrderBy} LIMIT {$pgLimit},".num_pages, __FILE__, __LINE__);
+WHERE t.forumid = {$f} {$sqlApprove} GROUP BY t.id, t.hidden, t.sticky, t.moderate, t.status, t.trash, t.survey, t.archive, t.top, t.link, t.subject, t.author, t.lpauthor, t.date, t.lpdate, t.posts, t.views, t.viewforusers, u.name, u.status, u.level, u.submonitor, uu.name, uu.status, uu.level, uu.submonitor ORDER BY t.sticky DESC {$sqlOrderBy} LIMIT {$pgLimit},".num_pages, __FILE__, __LINE__);
 $count=0;
 while($topics=$mysql->fetchAssoc($sql)){
 	$t=$topics['id'];

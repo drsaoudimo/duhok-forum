@@ -33,9 +33,14 @@ else{
 // denying the X-Frame-Options HTTP response header wich can be allowed to render a page in a <frame>, <iframe> or <object>
 //@header( 'X-Frame-Options: Deny' );
 
-error_reporting( E_ALL & ~E_NOTICE );
+error_reporting( E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_WARNING );
+@ini_set('display_errors', '0');
+@ini_set('log_errors', '1');
 
 session_start();
+
+// UI language (ar/fr) — includes/lang.php
+require_once _df_path."includes/lang.php";
 
 define('time', time());
 define('rand', mt_rand(1,999999999));
@@ -49,11 +54,16 @@ require_once _df_path."includes/class.df.image.php";
 $DFImage = new DFImage($DF);
 $DF->DFImage = $DFImage;
 
+require_once _df_path."includes/class.df.sqltranslate.php";
+require_once _df_path."includes/class.df.ai.php";
 require_once _df_path."includes/class.mysql.old.php";
 require_once _df_path."includes/class.mysql.pdo.php";
 $mysql = new MySQL($DF);
 $DF->mysql = $mysql;
 $mysql->connect();
+
+/************* AI (OpenRouter free models) ***************/
+$DF->AI = new DFAI($DF);
 
 /************* Include and create template class ****************/
 require_once _df_path."includes/class.template.php";
@@ -92,7 +102,9 @@ function cmpsort($a,$b){
 	return 0;
 }
 
-session_start();
+if( session_status() === PHP_SESSION_NONE ){
+	session_start();
+}
 
 // define Datetime vars
 $datetime_obj = new DateTime('NOW');
@@ -123,20 +135,20 @@ define('ip', ( $_SERVER['REMOTE_ADDR'] == '::1' ) ? '127.0.0.1' : $_SERVER['REMO
 define('ip2', ip2long(ip));
 define('self',$DF->cleanQuery($_SERVER['REQUEST_URI']));
 define('local',$DF->indexOf(host,"localhost")>=0?true:false);
-define('referer',$_SERVER['HTTP_REFERER']);
-define('qstring',trim($_SERVER['QUERY_STRING']));
-define('method',trim($_GET['method']));
-define('option',trim($_GET['option']));
-define('search',trim($_GET['search']));
-define('scope',trim($_GET['scope']));
-define('type',trim($_GET['type']));
-define('mail',trim($_GET['mail']));
-define('code',trim($_GET['code']));
-define('svc',trim($_GET['svc']));
-define('app',trim($_GET['app']));
-define('err',trim($_GET['err']));
-define('src',trim($_GET['src']));
-define('pm',trim($_GET['pm']));
+define('referer', isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '');
+define('qstring', isset($_SERVER['QUERY_STRING']) ? trim($_SERVER['QUERY_STRING']) : '');
+define('method', isset($_GET['method']) ? trim($_GET['method']) : '');
+define('option', isset($_GET['option']) ? trim($_GET['option']) : '');
+define('search', isset($_GET['search']) ? trim($_GET['search']) : '');
+define('scope', isset($_GET['scope']) ? trim($_GET['scope']) : '');
+define('type', isset($_GET['type']) ? trim($_GET['type']) : '');
+define('mail', isset($_GET['mail']) ? trim($_GET['mail']) : '');
+define('code', isset($_GET['code']) ? trim($_GET['code']) : '');
+define('svc', isset($_GET['svc']) ? trim($_GET['svc']) : '');
+define('app', isset($_GET['app']) ? trim($_GET['app']) : '');
+define('err', isset($_GET['err']) ? trim($_GET['err']) : '');
+define('src', isset($_GET['src']) ? trim($_GET['src']) : '');
+define('pm', isset($_GET['pm']) ? trim($_GET['pm']) : '');
 define('defredeclare', isset($_GET['defredeclare']) ? (int)trim($_GET['defredeclare']) : 0);
 define('change', isset($_GET['change']) ? (int)trim($_GET['change']) : 0);
 define('days', isset($_GET['days']) ? (int)trim($_GET['days']) : 0);
@@ -158,9 +170,15 @@ define('l', isset($_GET['l']) ? (int)trim($_GET['l']) : 0);
 define('s', isset($_GET['s']) ? (int)trim($_GET['s']) : 0);
 
 /************* Config ****************/
-$sql=$mysql->query("SELECT variable,value FROM ".prefix."config WHERE type = 1", __FILE__, __LINE__);
+foreach( ['ai_last_topic_time', 'ai_last_reply_time', 'ai_gen_lock', 'ai_last_fail_time', 'ai_userid', 'ai_model', 'ai_free_models_time'] as $_aiKey ){
+	$mysql->configCache[$_aiKey] = null;
+}
+$sql=$mysql->query("SELECT variable,value,type FROM ".prefix."config WHERE type = 1 OR variable IN ('ai_last_topic_time','ai_last_reply_time','ai_gen_lock','ai_last_fail_time','ai_userid','ai_model','ai_free_models_time')", __FILE__, __LINE__);
 while($rs=$mysql->fetchAssoc($sql)){
-	define($rs['variable'],$rs['value']);
+	$mysql->configCache[$rs['variable']] = $rs['value'];
+	if( intval($rs['type']) === 1 && !defined($rs['variable']) ){
+		define($rs['variable'],$rs['value']);
+	}
 }
 
 /************* Check login and logout users ****************/
@@ -180,7 +198,7 @@ $DF->timezonegmt=(((int)choosed_timezone)*60*60);
 $DF->checkZiroPointDate=-(60*60*27);
 
 if(local||ulv == 4){
-	error_reporting(E_ALL & ~E_NOTICE);
+	error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 }
 else{
 	error_reporting(0);

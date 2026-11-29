@@ -18,6 +18,43 @@
 
  $_step = isset($_GET['step']) ? $_GET['step'] : '';
 
+ // Installer self-disables after success (Render has no shell to delete install/).
+ // 1) lock file written by ajax.php on success
+ // 2) if lock is missing (redeploy), detect existing forum rows in the DB
+ $df_install_lock = __DIR__ . '/../includes/install.lock';
+ if( $_step !== 'done' ){
+     if( !is_file($df_install_lock) && is_file(__DIR__ . '/../includes/config.php') ){
+         try{
+             defined('_df_script') or define('_df_script', 'install');
+             $df_config = null;
+             @include __DIR__ . '/../includes/config.php';
+             if( is_array($df_config) && isset($df_config['database']) && !empty($df_config['database']['host']) ){
+                 $d = $df_config['database'];
+                 $drv = isset($d['driver']) ? strtolower($d['driver']) : 'mysql';
+                 if( in_array($drv, ['pgsql','postgresql','postgres'], true) ){
+                     $dsn = "pgsql:host={$d['host']};port={$d['port']};dbname={$d['name']}";
+                     if( !empty($d['sslmode']) ){ $dsn .= ";sslmode={$d['sslmode']}"; }
+                 }
+                 else{
+                     $dsn = "mysql:host={$d['host']};dbname={$d['name']};port={$d['port']};charset=utf8;";
+                 }
+                 $p = new PDO($dsn, $d['user'], $d['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                 $n = intval($p->query('SELECT COUNT(*) FROM ' . $d['prefix'] . 'user')->fetchColumn());
+                 if( $n > 0 ){
+                     @file_put_contents($df_install_lock, date('c') . "\n");
+                 }
+                 unset($p);
+             }
+         }
+         catch( Throwable $e ){
+             // DB unreachable or tables missing => treat as not installed
+         }
+     }
+     if( is_file($df_install_lock) ){
+         $_step = 'locked';
+     }
+ }
+
  require_once '../includes/class.html.php';
  HTML\Elements::$mainDarkColor = '#ddd';
 
@@ -142,6 +179,27 @@ if( $_step == '' ){
 }
 elseif( $_step == 'database' ){
 
+    // Prefill the form from current config (env DATABASE_URL / config.local.php / defaults)
+    $dbf = [
+        'driver' => 'mysql', 'host' => 'localhost', 'port' => '3306',
+        'name' => '', 'user' => '', 'pass' => '', 'prefix' => 'df_', 'sslmode' => '',
+    ];
+    if( is_file(__DIR__ . '/../includes/config.php') ){
+        defined('_df_script') or define('_df_script', 'install');
+        // config.php needs _df_path-less include; it only needs _df_script
+        $df_config = null;
+        @include __DIR__ . '/../includes/config.php';
+        if( is_array($df_config) && isset($df_config['database']) ){
+            foreach($dbf as $k => $v){
+                if( isset($df_config['database'][$k]) ){
+                    $dbf[$k] = strval($df_config['database'][$k]);
+                }
+            }
+        }
+    }
+    $isPgDefault = ($dbf['driver'] === 'pgsql');
+    foreach($dbf as $k => $v){ $dbf[$k] = htmlspecialchars($v, ENT_QUOTES); }
+
     ?>
     <script type="text/javascript">
     dm.dbcheck = false;
@@ -158,16 +216,17 @@ elseif( $_step == 'database' ){
             $.ajax({
                 type: 'post',
                 url: 'ajax.php?type=dbcheck_connection&x='+dm.rand(),
-                data: {},
+                data: $('#in_dbform').serialize(),
                 dataType: 'json',
                 cache: false,
                 success: function( json ){
                     if( $.type(json) === 'object' && json.status == 'success' ){
-                        place.removeClass('dm-cred').addClass('dm-cgreen').html('تم اتصال بقاعدة بيانات بنجاح');
+                        place.removeClass('dm-cred').addClass('dm-cgreen').html('تم اتصال بقاعدة بيانات بنجاح وحُفظت البيانات');
                         dm.dbcheck = true;
                     }
                     else{
-                        place.addClass('dm-cred').html('فشل في اتصال بقاعدة البيانات، رجاءً تأكد من ملف config.php');
+                        var msg = (json && json.status) ? json.status : 'فشل في اتصال بقاعدة البيانات';
+                        place.addClass('dm-cred').html(msg);
                         dm.dbcheck = false;
                     }
                 },
@@ -196,14 +255,61 @@ elseif( $_step == 'database' ){
         </tr>
         <tr>
             <td class="asBody dm-p10 dm-s15" style="line-height:20px;color:#ccc;">
-                يجب عليك إدخال معلومات الاتصال بقاعدة البيانات في ملف config.php الموجود في مجلد includes أولاً، ثم تحقق من اتصال.<br><br>
-                المعلومات المطلوبة هي:-<br><br>
-                <ul style="padding-right:20px">
-                    <li>الخادم: عادتا يكون localhost.</li>
-                    <li>اسم قاعدة البيانات.</li>
-                    <li>اسم مستخدم قاعدة بيانات.</li>
-                    <li>الكلمة السرية لقاعدة بيانات.</li>
-                </ul>
+                أدخل معلومات الاتصال بقاعدة البيانات ثم اضغط «تحقق من الاتصال».
+                على Render تُملأ الحقول تلقائياً من <b>DATABASE_URL</b>؛ عدّلها يدوياً إن لزم.
+                تُحفظ البيانات في <b>includes/config.local.php</b>.
+            </td>
+        </tr>
+        <tr>
+            <td class="asBody dm-p10 dm-s15" style="line-height:22px;color:#ccc;">
+                <form id="in_dbform" onsubmit="return false;">
+                <table cellpadding="4" cellspacing="0" align="center">
+                    <tr>
+                        <td>نوع القاعدة:</td>
+                        <td>
+                            <select name="driver">
+                                <option value="pgsql"<?=$isPgDefault?' selected':''?>>PostgreSQL (pgsql)</option>
+                                <option value="mysql"<?=$isPgDefault?'':' selected'?>>MySQL (mysql)</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>الخادم (host):</td>
+                        <td><input type="text" name="host" value="<?=$dbf['host']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>المنفذ (port):</td>
+                        <td><input type="text" name="port" value="<?=$dbf['port']?>" size="6"></td>
+                    </tr>
+                    <tr>
+                        <td>اسم قاعدة البيانات:</td>
+                        <td><input type="text" name="name" value="<?=$dbf['name']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>المستخدم:</td>
+                        <td><input type="text" name="user" value="<?=$dbf['user']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>الكلمة السرية:</td>
+                        <td><input type="password" name="pass" value="<?=$dbf['pass']?>" size="40"></td>
+                    </tr>
+                    <tr>
+                        <td>بادئة الجداول:</td>
+                        <td><input type="text" name="prefix" value="<?=$dbf['prefix']?>" size="10"></td>
+                    </tr>
+                    <tr>
+                        <td>PostgreSQL sslmode:</td>
+                        <td>
+                            <select name="sslmode">
+                                <option value="require"<?=$dbf['sslmode']==='require'?' selected':''?>>require</option>
+                                <option value="prefer"<?=$dbf['sslmode']==='prefer'?' selected':''?>>prefer</option>
+                                <option value="disable"<?=$dbf['sslmode']==='disable'?' selected':''?>>disable</option>
+                                <option value=""<?=$dbf['sslmode']===''?' selected':''?>>(default)</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+                </form>
             </td>
         </tr>
         <tr>
@@ -310,7 +416,7 @@ elseif( $_step == 'logininfo' ){
         </tr>
         <tr>
 			<td class="asFixedB dm-p5">عنوان المنتدى</td>
-			<td class="asNormalB dm-p5"><input type="text" style="width:300px;" class="in_site_address" placeholder="www.lelav.com" dir="ltr"></td>
+			<td class="asNormalB dm-p5"><input type="text" style="width:300px;" class="in_site_address" placeholder="med-forum.onrender.com" dir="ltr"><br><span style="color:#8ab4f8;font-size:12px;">بدون http:// أو مسار — مثال: med-forum.onrender.com</span></td>
         </tr>
         <tr>
 			<td class="asFixedB dm-p5">بريد المنتدى</td>
@@ -347,9 +453,7 @@ elseif( $_step == 'done' ){
     <script type="text/javascript">
     $(function(){
         $('.in_goto_forum').on('click', function(){
-            if( confirm('يرجى تأكد من انك حذفت مجلد install') ){
-                dm.goTo('../');
-            }
+            dm.goTo('../');
         });
     });
     </script>
@@ -358,7 +462,33 @@ elseif( $_step == 'done' ){
             <td class="asBody dm-p10 dm-s15 dm-center" style="line-height:20px;color:#ccc;">
                 <div style="font: bold 30px 'Droid Arabic Kufi',tahoma,arial;">مبروك</div>
                 <div style="font: bold 24px 'Droid Arabic Kufi',tahoma,arial;color:#addd7c;">تم تثبيت المنتدى بنجاح</div><br>
-                <div style="color:#db7676;">هام جداً: قبل بدأ باستخدام المنتدى، يجب عليك حذف مجلد install باكمله لكي تفادي اي ضرر بالمنتدى.</div>
+                <div style="color:#addd7c;">تم تعطيل المُثبِّت تلقائياً — لا حاجة لحذف مجلد install.</div>
+                <div style="color:#999;margin-top:6px;">يمكنك حذف مجلد install من المستودع (Git) لاحقاً إذا رغبت، لكن المنتدى يعمل بأمان بدون ذلك.</div>
+            </td>
+        </tr>
+        <tr>
+            <td class="asBody dm-p10 dm-s15 dm-center" style="line-height:20px;color:#ccc;">
+                <input class="button in_goto_forum" type="button" value="الذهاب الى صفحة الرئيسية للمنتدى">
+            </td>
+        </tr>
+    </table>
+    <?php
+}
+elseif( $_step == 'locked' ){
+    ?>
+    <script type="text/javascript">
+    $(function(){
+        $('.in_goto_forum').on('click', function(){
+            dm.goTo('../');
+        });
+    });
+    </script>
+    <table width="1000" cellSpacing="0" cellPadding="0" align="center">
+        <tr>
+            <td class="asBody dm-p10 dm-s15 dm-center" style="line-height:20px;color:#ccc;">
+                <div style="font: bold 28px 'Droid Arabic Kufi',tahoma,arial;">المُثبِّت معطّل</div>
+                <div style="font: bold 20px 'Droid Arabic Kufi',tahoma,arial;color:#addd7c;margin-top:8px;">تم تثبيت المنتدى مسبقاً</div>
+                <div style="color:#ccc;margin-top:12px;">لأسباب أمنية، لا يمكن تشغيل المُثبِّت مرة أخرى.<br>إذا أردت إعادة التثبيت، احذف ملف <code>includes/install.lock</code> وحذف مجلد install من المستودع أولاً.</div>
             </td>
         </tr>
         <tr>

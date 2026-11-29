@@ -84,3 +84,39 @@ df@lelav.com
 ## Support - دعم
 Does Duhok Forum fit your requirements?  [Buy Me a Coffee ☕](https://www.paypal.me/DilovanMatini)\
 &#x202b;هل نسخة منتديات دهوك يلائم متطلباتك؟  [اشتري لي فنجان قهوة ☕](https://www.paypal.me/DilovanMatini)
+
+## Deploy on Render (PostgreSQL + Docker) - النشر على Render
+
+This fork deploys to [Render](https://render.com) with **PostgreSQL** and a **Docker PHP/Apache** image.
+
+### One-time setup
+1. Push this repository to GitHub.
+2. On Render: **New → Blueprint** (or **Web Service → Docker**) and point it at the repo — `render.yaml` defines the web service + free PostgreSQL database.
+3. Wait for the first deploy, then open `https://<your-app>.onrender.com/install` **once** to create tables and the admin account (the installer detects PostgreSQL from `DATABASE_URL` automatically).
+4. After install, delete the `install/` folder (or block it).
+
+### Environment variables (set in Render dashboard)
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | auto | Provided by Render Postgres (used automatically) |
+| `DB_DRIVER` | `pgsql` | Selects the PostgreSQL dialect layer |
+| `AI_ENABLED` | `1` | Enables free OpenRouter topic generation |
+| `AI_FORUM_ID` | `1` | Forum that receives AI topics |
+| `AI_TOPIC_COOLDOWN_HOURS` | `3` | Min hours between auto topics |
+| `OPENROUTER_API_KEY` | optional | Free keyless models work without it |
+| `OPENROUTER_MODEL` | optional | Pin a model (default: first live free model) |
+| `AI_CRON_SECRET` | optional | Protects `/ai_cron.php?key=...` |
+
+### AI topics (free OpenRouter models, live list)
+- On every homepage visit (after the page is sent) and whenever a member creates a topic, the forum tries to publish a new Arabic topic.
+- The free-model list is fetched **live** from `https://openrouter.ai/api/v1/models` (filtered to `*:free` endpoints) and cached for 30 minutes in the config table.
+- Optional cron: `https://<your-app>/ai_cron.php?key=<AI_CRON_SECRET>`.
+
+### Local Docker development
+```bash
+docker compose up -d
+# then open http://localhost:8080/install once
+```
+
+### Copyright - حقوق النشر
+حقوق محمد سعودي 2026 رقم الهاتف 00213657348908
